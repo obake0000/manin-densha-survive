@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>🌃 満員電車サバイブ — 深夜終電編 グラフィックレポート</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  background:
+    radial-gradient(ellipse at top, #1a0a2e 0%, transparent 60%),
+    radial-gradient(ellipse at bottom, #0a0a18 0%, #02020a 100%);
+  color:#e9d8fd;line-height:1.6;min-height:100vh;
+}
+
+header{
+  text-align:center;padding:48px 20px 32px;
+  background:
+    linear-gradient(180deg,rgba(120,60,180,.25),rgba(20,10,40,.6)),
+    linear-gradient(180deg,#1a0a2e,#0a0420);
+  border-bottom:3px solid #a78bfa;
+  box-shadow:0 4px 32px rgba(167,139,250,.3), 0 4px 60px rgba(0,0,0,.6);
+  position:relative;overflow:hidden;
+}
+header::before{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(167,139,250,.15), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(255,80,180,.12), transparent 40%);
+  pointer-events:none;
+}
+header h1{
+  font-size:38px;margin-bottom:8px;color:#fde047;
+  text-shadow:0 0 24px rgba(255,200,40,.7), 0 3px 0 #4c1d95, 3px 3px 0 #000;
+  letter-spacing:2px;
+  position:relative;z-index:2;
+}
+header .subtitle{
+  font-size:14px;color:#a78bfa;letter-spacing:5px;font-weight:800;
+  text-shadow:0 0 12px rgba(167,139,250,.8);
+  position:relative;z-index:2;
+}
+header .tagline{
+  font-size:12px;color:#ff6680;margin-top:8px;letter-spacing:3px;font-weight:800;
+  text-shadow:0 0 10px rgba(255,80,120,.6);
+  position:relative;z-index:2;
+}
+.timestamp{font-size:11px;opacity:.6;margin-top:14px;position:relative;z-index:2;}
+
+.summary{
+  max-width:1100px;margin:24px auto;padding:16px 20px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;
+}
+.stat{
+  background:linear-gradient(180deg,rgba(167,139,250,.1),rgba(0,0,0,.4));
+  border-left:4px solid #a78bfa;
+  padding:14px 16px;border-radius:8px;
+  box-shadow:0 0 20px rgba(167,139,250,.15);
+}
+.stat .n{font-size:28px;font-weight:900;color:#fde047;line-height:1;text-shadow:0 0 12px rgba(255,200,40,.5);}
+.stat .l{font-size:11px;opacity:.85;margin-top:4px;letter-spacing:.5px;}
+.stat.danger{border-left-color:#ff6680;}
+.stat.danger .n{color:#ff6680;text-shadow:0 0 12px rgba(255,80,120,.6);}
+
+.btn-play{
+  display:inline-block;margin:14px 6px;padding:14px 32px;
+  background:linear-gradient(180deg,#7c3aed,#4c1d95);color:#fff;
+  font-weight:900;font-size:18px;text-decoration:none;border-radius:14px;
+  border:2px solid #fde047;
+  box-shadow:0 4px 0 #2e1065, 0 0 24px rgba(167,139,250,.5);
+  transition:transform .1s;
+  letter-spacing:1px;
+}
+.btn-play.alt{background:linear-gradient(180deg,#dc2626,#7f1d1d);box-shadow:0 4px 0 #450a0a, 0 0 24px rgba(220,38,38,.4);}
+.btn-play:active{transform:translateY(2px);}
+.play-wrap{text-align:center;padding:0 20px 20px;}
+
+main{max-width:1100px;margin:0 auto;padding:0 20px 60px;}
+
+section{margin:56px 0;}
+section h2{
+  font-size:26px;margin-bottom:6px;color:#fde047;
+  border-bottom:2px solid rgba(167,139,250,.4);padding-bottom:10px;
+  display:flex;align-items:center;gap:10px;
+  text-shadow:0 0 12px rgba(255,200,40,.4);
+}
+section h2 .count{
+  font-size:13px;color:#000;background:#fde047;
+  padding:3px 12px;border-radius:99px;font-weight:900;letter-spacing:.5px;
+}
+section h2 .new{
+  font-size:13px;color:#fff;background:linear-gradient(180deg,#dc2626,#7f1d1d);
+  padding:3px 12px;border-radius:99px;font-weight:900;letter-spacing:1px;
+  animation:newPulse 1.5s infinite alternate;
+}
+@keyframes newPulse{from{box-shadow:0 0 8px rgba(220,38,38,.4);}to{box-shadow:0 0 20px rgba(220,38,38,.9);}}
+section .desc{font-size:13px;opacity:.75;margin:8px 0 20px;line-height:1.7;}
+
+/* ライブプレビュー */
+.live-preview{
+  display:flex;justify-content:center;background:#000;
+  border-radius:16px;padding:20px;
+  border:2px solid rgba(167,139,250,.3);
+  box-shadow:0 0 40px rgba(167,139,250,.2);
+}
+.live-preview iframe{
+  width:430px;height:900px;border:none;border-radius:12px;
+  box-shadow:0 8px 32px rgba(0,0,0,.8);
+  background:#000;
+}
+@media (max-width:480px){
+  .live-preview iframe{width:100%;height:90vh;}
+}
+
+/* 動画ヒーロー */
+.video-hero{
+  position:relative;border-radius:16px;overflow:hidden;
+  border:2px solid rgba(167,139,250,.3);
+  box-shadow:0 0 50px rgba(167,139,250,.25);
+  background:#000;
+}
+.video-hero video{width:100%;display:block;}
+.video-hero .vlbl{
+  position:absolute;top:14px;left:16px;
+  background:linear-gradient(180deg,#dc2626,#7f1d1d);
+  color:#fff;font-weight:900;font-size:12px;
+  padding:4px 12px;border:2px solid #000;border-radius:99px;
+  letter-spacing:1px;
+  box-shadow:0 0 12px rgba(220,38,38,.5);
+}
+.video-meta{
+  background:rgba(0,0,0,.5);padding:14px 18px;
+  border-top:1px solid rgba(167,139,250,.2);
+  font-size:13px;color:#c4b5fd;
+}
+.video-meta b{color:#fde047;}
+
+/* 比較テーブル */
+.compare{
+  display:grid;grid-template-columns:1fr 1fr;gap:0;
+  border-radius:12px;overflow:hidden;
+  border:1px solid rgba(167,139,250,.2);
+  margin-bottom:14px;
+}
+.compare > div{padding:14px 18px;font-size:13px;line-height:1.7;}
+.compare .before{
+  background:rgba(100,116,139,.12);color:#94a3b8;
+  border-right:1px solid rgba(167,139,250,.15);
+}
+.compare .after{
+  background:rgba(220,38,38,.08);color:#fde047;
+  font-weight:600;
+}
+.compare .label{
+  font-size:10px;font-weight:900;letter-spacing:2px;
+  margin-bottom:4px;opacity:.6;text-transform:uppercase;
+}
+.compare .before .label{color:#64748b;}
+.compare .after .label{color:#ff6680;}
+
+/* パレット */
+.palette{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;
+}
+.swatch{
+  border-radius:10px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.1);
+  background:#000;
+}
+.swatch .color{height:80px;}
+.swatch .meta{padding:8px 12px;font-size:11px;}
+.swatch .meta .hex{font-family:"Courier New",monospace;color:#fde047;font-weight:900;}
+.swatch .meta .name{opacity:.7;margin-top:2px;}
+
+/* リスト系 */
+.q-list, .tag-list, .end-list{display:grid;gap:10px;}
+.q-list{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));}
+.q-card{
+  background:linear-gradient(180deg,rgba(167,139,250,.08),rgba(0,0,0,.4));
+  border-left:3px solid #a78bfa;
+  padding:12px 16px;border-radius:8px;
+  font-size:13px;color:#e9d8fd;
+  box-shadow:0 0 12px rgba(167,139,250,.1);
+}
+
+.tag-list{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));}
+.tag-card{
+  background:rgba(0,0,0,.5);
+  border:1px solid rgba(251,191,36,.3);
+  border-radius:8px;
+  padding:12px;
+  display:flex;gap:12px;align-items:center;
+}
+.tag-card img{width:56px;height:56px;object-fit:contain;flex-shrink:0;}
+.tag-card .info{flex:1;}
+.tag-card .name{font-size:13px;font-weight:900;color:#fff;}
+.tag-card .tag{
+  font-size:11px;color:#fde047;font-weight:800;
+  margin-top:3px;letter-spacing:1px;
+  text-shadow:0 0 8px rgba(251,191,36,.4);
+}
+.tag-card .tag::before{content:"— ";}
+.tag-card .tag::after{content:" —";}
+
+.end-list{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));}
+.end-card{
+  background:linear-gradient(180deg,rgba(15,5,30,.85),rgba(0,0,0,.95));
+  border:2px solid rgba(167,139,250,.25);
+  border-radius:12px;padding:16px;
+  position:relative;overflow:hidden;
+}
+.end-card.bad{border-color:rgba(220,38,38,.35);}
+.end-card.good{border-color:rgba(34,197,94,.3);}
+.end-card .end-title{
+  font-size:14px;color:#a78bfa;letter-spacing:3px;font-weight:900;
+  margin-bottom:8px;text-shadow:0 0 10px rgba(167,139,250,.6);
+}
+.end-card.bad .end-title{color:#ff6680;text-shadow:0 0 10px rgba(255,80,120,.6);}
+.end-card.good .end-title{color:#86efac;text-shadow:0 0 10px rgba(134,239,172,.6);}
+.end-card .msg{font-size:13px;line-height:1.6;color:#fff;margin:8px 0;}
+.end-card .sub{font-size:11px;opacity:.7;color:#c4b5fd;}
+.end-card .extra{font-size:10px;opacity:.5;margin-top:6px;font-style:italic;}
+.end-card .key{
+  position:absolute;top:8px;right:10px;
+  font-size:9px;opacity:.4;font-family:"Courier New",monospace;letter-spacing:1px;
+}
+
+footer{text-align:center;padding:32px 20px;opacity:.5;font-size:11px;}
+.nav-toc{
+  position:sticky;top:0;
+  background:rgba(5,3,18,.95);
+  backdrop-filter:blur(10px);
+  z-index:10;padding:12px 20px;
+  border-bottom:1px solid rgba(167,139,250,.25);
+}
+.nav-toc a{
+  display:inline-block;color:#fde047;text-decoration:none;
+  font-size:12px;font-weight:700;padding:5px 12px;margin:2px;
+  border-radius:99px;
+  background:rgba(167,139,250,.1);
+  border:1px solid rgba(167,139,250,.3);
+  transition:background .15s;
+}
+.nav-toc a:hover{background:rgba(251,191,36,.2);border-color:rgba(251,191,36,.5);}
+
+.callout{
+  background:linear-gradient(180deg,rgba(220,38,38,.12),rgba(0,0,0,.4));
+  border:1px solid rgba(255,102,128,.3);
+  border-left:4px solid #ff6680;
+  padding:14px 18px;border-radius:8px;
+  margin:16px 0;font-size:13px;color:#fff;line-height:1.7;
+}
+.callout b{color:#fde047;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌃 深夜終電編</h1>
+  <div class="subtitle">M I D N I G H T   L A S T   T R A I N</div>
+  <div class="tagline">▼ 帰 れ る か は 運 ▼</div>
+  <div class="timestamp">生成日時: 2026-05-29 | ブラックジョーク濃度: HIGH</div>
+</header>
+
+<nav class="nav-toc">
+  <a href="#hero">🎬 OP動画</a>
+  <a href="#live">🎮 ライブ</a>
+  <a href="#palette">🎨 パレット</a>
+  <a href="#copy">📝 コピー比較</a>
+  <a href="#threats">👹 脅威タグ</a>
+  <a href="#quotes">💀 名言ティッカー</a>
+  <a href="#endings">🏁 END6種</a>
+</nav>
+
+<div class="summary">
+  <div class="stat danger"><div class="n">23:59</div><div class="l">テーマ時刻</div></div>
+  <div class="stat"><div class="n">+1</div><div class="l">OP動画 (Grok生成)</div></div>
+  <div class="stat"><div class="n">15</div><div class="l">名言ティッカー</div></div>
+  <div class="stat"><div class="n">10</div><div class="l">脅威タグライン</div></div>
+  <div class="stat danger"><div class="n">6</div><div class="l">END全リライト</div></div>
+  <div class="stat"><div class="n">20+</div><div class="l">Flash文言 ランダム</div></div>
+  <div class="stat"><div class="n">5</div><div class="l">駅メッセージ 皮肉版</div></div>
+</div>
+
+<div class="play-wrap">
+  <a href="index.html" target="_blank" class="btn-play">▶ 別タブで起動</a>
+  <a href="#live" class="btn-play alt">⬇ ライブプレビュー</a>
+  <a href="report.html" target="_blank" class="btn-play" style="background:linear-gradient(180deg,#475569,#1e293b);border-color:#94a3b8;box-shadow:0 4px 0 #0f172a;">◀ 朝版レポート</a>
+</div>
+
+<main>
+
+<section id="hero">
+  <h2>🎬 Grok生成 オープニング動画 <span class="new">NEW</span></h2>
+  <div class="desc">
+    タイトル画面の背景にループ再生。<a href="PROMPTS_OP動画.md" style="color:#fde047;">PROMPTS_OP動画.md</a> のメインプロンプトでGrokに投げて生成。
+    朝の出社編 → 深夜終電編へのテーマピボットに合わせ、暗いトーン補正＋紫ビネットで再着色して使用。
+  </div>
+  <div class="video-hero">
+    <span class="vlbl">▶ OPENING</span>
+    <video src="assets/opening.mp4" autoplay muted loop playsinline controls></video>
+    <div class="video-meta">
+      <b>assets/opening.mp4</b> — 7.6MB / Grok Imagine Video出力 / タイトル overlay で <code>autoplay muted loop</code> 再生
+    </div>
+  </div>
+</section>
+
+<section id="live">
+  <h2>🎮 ライブプレビュー — 深夜終電編</h2>
+  <div class="desc">下のフレームで実プレイ可。「▶ 終電に乗る (覚悟)」で開始。Flash文言・名言ティッカー・脅威タグは毎回ランダム抽選。</div>
+  <div class="live-preview">
+    <iframe src="index.html" title="満員電車サバイブ 深夜終電編"></iframe>
+  </div>
+</section>
+
+<section id="palette">
+  <h2>🎨 パレット変更</h2>
+  <div class="desc">朝の暖色基調 → 深夜のネオン紫＋警告赤＋黄に再構成。蛍光灯ちらつきとビネットを追加。</div>
+  <div class="palette">
+    <div class="swatch"><div class="color" style="background:#06060f;"></div><div class="meta"><div class="hex">#06060f</div><div class="name">深夜ベース</div></div></div>
+    <div class="swatch"><div class="color" style="background:#0a0820;"></div><div class="meta"><div class="hex">#0a0820</div><div class="name">HUD背景</div></div></div>
+    <div class="swatch"><div class="color" style="background:linear-gradient(180deg,#7c3aed,#4c1d95);"></div><div class="meta"><div class="hex">#7c3aed→#4c1d95</div><div class="name">ネオン紫</div></div></div>
+    <div class="swatch"><div class="color" style="background:#a78bfa;box-shadow:inset 0 0 30px rgba(167,139,250,.8);"></div><div class="meta"><div class="hex">#a78bfa</div><div class="name">メンタル/タグ</div></div></div>
+    <div class="swatch"><div class="color" style="background:#fde047;"></div><div class="meta"><div class="hex">#fde047</div><div class="name">警告イエロー</div></div></div>
+    <div class="swatch"><div class="color" style="background:#ff6680;"></div><div class="meta"><div class="hex">#ff6680</div><div class="name">危険ピンク</div></div></div>
+    <div class="swatch"><div class="color" style="background:#dc2626;"></div><div class="meta"><div class="hex">#dc2626</div><div class="name">END赤</div></div></div>
+    <div class="swatch"><div class="color" style="background:linear-gradient(135deg,#b794f4,#fde047);"></div><div class="meta"><div class="hex">b794f4 / fde047</div><div class="name">ティッカー文字</div></div></div>
+  </div>
+</section>
+
+<section id="copy">
+  <h2>📝 コピー Before / After 比較</h2>
+  <div class="desc">「朝の出社」→「深夜終電」テーマピボット。倍以上の文字量で皮肉を仕込みました。</div>
+
+  <div class="callout">
+    <b>主要ピボット</b><br>
+    🌅 朝の出社ラッシュ → 🌃 終電死守の深夜帰宅戦<br>
+    出社する (希望) → 終電に乗る (覚悟) / 帰れるかは運<br>
+    ボロボロでも始業ギリ → ボロボロでもタクシー代無し
+  </div>
+
+  <div class="compare">
+    <div class="before"><div class="label">▶ Before (朝)</div>朝の通勤ラッシュ。<br>4コマンドから状況に合わせて選択!<br>時間切れ厳禁!</div>
+    <div class="after"><div class="label">▼ After (夜)</div>日付が変わった終電。<br>酔っ払い、舌打ち、嘔吐の予感。<br>あなたは無事に家に帰れますか?</div>
+  </div>
+
+  <div class="compare">
+    <div class="before"><div class="label">▶ ボタン</div>▶ 出社する</div>
+    <div class="after"><div class="label">▼ ボタン</div>▶ 終電に乗る (覚悟)<br><small>※帰れなくても自己責任です</small></div>
+  </div>
+
+  <div class="compare">
+    <div class="before"><div class="label">▶ 駅メッセージ</div>🚉 次は 渋谷</div>
+    <div class="after"><div class="label">▼ 駅メッセージ (5種抽選)</div>🚉 次は 渋谷 (もう降りたい)<br>🚉 渋谷…ここで降りても帰れない<br>🚉 渋谷 通過。希望も通過<br>🚉 次は 渋谷 (生きてるだけで偉い)<br>🚉 次は 渋谷 (まだ4駅)</div>
+  </div>
+
+  <div class="compare">
+    <div class="before"><div class="label">▶ コマンド</div>踏ん張る (体力-3)<br>吊り革を取る (足場+)<br>体を斜めにする (軽減)<br>無の境地 (MT回復)</div>
+    <div class="after"><div class="label">▼ コマンド</div>踏ん張る (気合で耐える)<br>吊り革確保 (掴むのは今)<br>物理回避 (体を斜めに)<br>諦観 (現実逃避)</div>
+  </div>
+
+  <div class="compare">
+    <div class="before"><div class="label">▶ 必殺技</div>東京メトロ呼吸法 / メンタル全回復<br>リュック前抱えバリア / ダメ半減<br>降ります波動 / 1駅前進<br>片足固定術 / 足場全回復</div>
+    <div class="after"><div class="label">▼ 必殺技</div>現実逃避の呼吸 / 目を背けてMT全回復<br>他人拒絶バリア / 次3回ダメ半減 (人嫌い)<br>「降りまーす!!」絶叫 / 人波割って1駅前進<br>ヤンキー座り (車内) / マナー喪失と引換に足場全回復</div>
+  </div>
+
+  <div class="compare">
+    <div class="before"><div class="label">▶ Flash (固定)</div>完璧! / ミス! / まあまあ / TIME UP!</div>
+    <div class="after"><div class="label">▼ Flash (ランダム抽選)</div><b>GOOD:</b> 完璧!/勝利!/傑作!/見事!/奇跡!/才能!<br><b>BAD:</b> ミス!/詰み/終わった/知らんがな/社畜失格/詰んだ…<br><b>OK:</b> まあまあ/妥協/次行こう/耐えた/凡庸/-3点<br><b>TIME:</b> TIME UP!/時間切れ/迷うな/終わり/詰み確定</div>
+  </div>
+</section>
+
+<section id="threats">
+  <h2>👹 脅威タグライン <span class="count">10種 NEW</span></h2>
+  <div class="desc">脅威出現時、Persona風の「— サブネーム —」が画面右上に表示されるようになりました。本人より本質を突く一言で。</div>
+  <div class="tag-list" id="tag-list"></div>
+</section>
+
+<section id="quotes">
+  <h2>💀 名言ティッカー <span class="count">15種</span></h2>
+  <div class="desc">画面下に常時流れる「深夜帰宅勢の心の声」。22秒毎にランダムで切り替わります。</div>
+  <div class="q-list" id="q-list"></div>
+</section>
+
+<section id="endings">
+  <h2>🏁 ENDING 6種 — 全面リライト</h2>
+  <div class="desc">朝版の「ギリギリ間に合った」系から、深夜版の「徒歩40分」「魂が剥がれた」系へ全置換。各ENDに皮肉な追加メッセージ付き。</div>
+  <div class="end-list" id="end-list"></div>
+</section>
+
+</main>
+
+<footer>
+  満員電車サバイブ — 深夜終電編 (ブラックジョーク濃度: HIGH) |
+  <a href="index.html" style="color:#fde047;">▶ プレイ</a> |
+  <a href="report.html" style="color:#a78bfa;">◀ 朝版レポート</a>
+</footer>
+
+<script>
+const THREATS = [
+  ['enemy-01.png','巨大リュック','歩く凶器'],
+  ['enemy-02.png','肘アタックおじさん','気づかぬ加害者'],
+  ['enemy-03.png','香水OL接近','嗅覚テロ'],
+  ['enemy-04.png','ドア前動かないマン','不動の地縛霊'],
+  ['enemy-05.png','夜勤帰り酔っ払い','明日の自分'],
+  ['enemy-06.png','ベビーカー突入','母は強し (父は消失)'],
+  ['enemy-07.png','学生デカリュック','未来の社畜'],
+  ['enemy-08.png','舌打ちサラリーマン','他人の不機嫌'],
+  ['enemy-09.png','眠気の波','終電の魔'],
+  ['enemy-10.png','急ブレーキ!!','誰かの責任'],
+];
+document.getElementById('tag-list').innerHTML = THREATS.map(t => `
+  <div class="tag-card">
+    <img src="assets/${t[0]}" alt="">
+    <div class="info">
+      <div class="name">${t[1]}</div>
+      <div class="tag">${t[2]}</div>
+    </div>
+  </div>
+`).join('');
+
+const QUOTES = [
+  '明日も同じ電車に乗ります',
+  '希望は終電と共に去る',
+  'ここで降りたら詰む。乗ってても詰む',
+  '酒は人を本性に戻す。本性は最悪',
+  '電車は社会の縮図。だいたい腐ってる',
+  '次の駅で奇跡が起きるはず (起きない)',
+  '心はとうに新宿で死んでいる',
+  'ベンチで寝るのも一つの帰宅',
+  'Suicaが残金不足。人生も残量不足',
+  '明日の自分が今日の自分を恨んでいる',
+  '終点横浜、それは終わりじゃなく始まり (絶望の)',
+  '酔っ払いの隣に座った時点で詩は完成',
+  'タクシー代 = 月の食費',
+  '家には誰もいない。それは平日も同じ',
+  '会社辞めたい (29回目)',
+];
+document.getElementById('q-list').innerHTML = QUOTES.map(q => `
+  <div class="q-card">「${q}」</div>
+`).join('');
+
+const ENDINGS = [
+  ['good','GOOD','帰宅 SURVIVED','品川生還。終電死守。明日も同じ電車に乗ります。','おつかれさまでした (本気で)','ご褒美はありません。'],
+  ['good','NORMAL','ギリ生還 END','半泣きで品川下車。タクシー乗る金は無い。徒歩40分。','家に帰っても誰もいない','明日もこれを繰り返します。'],
+  ['bad','BAD_HP','駅員介抱 END','白目で寝過ごし、駅員に揺さぶり起こされる。ホームのベンチで朝を迎えた。','始発が動き出すまで、人生を見つめ直そう','スマホアラームは無情に鳴る。'],
+  ['bad','BAD_MT','魂 終点 横浜 END','メンタル崩壊。魂は新宿で剥がれ、肉体だけが終点 横浜へ。','…なんで横浜なんだろう','横浜から始発で帰ると、運賃は2倍です。'],
+  ['bad','BAD_BT','Suica即死 END','電池0%。Suicaも死亡。改札に挟まれた。連絡先も地図も配車アプリも、全部ただの石。','文明の利器、いとあわれ','モバイルバッテリーは持って出よう。'],
+  ['bad','BAD_ST','転倒晒し END','酔っ払いに押されて転倒、ドミノ倒し発生。「足踏まれた」とSNSに晒され、明日は炎上。','駅員「お客様にケガは…」 (心の方が痛い)','#満員電車_転倒 でバズり中。'],
+];
+document.getElementById('end-list').innerHTML = ENDINGS.map(e => `
+  <div class="end-card ${e[0]}">
+    <span class="key">${e[1]}</span>
+    <div class="end-title">— ${e[2]} —</div>
+    <div class="msg">${e[3]}</div>
+    <div class="sub">${e[4]}</div>
+    <div class="extra">${e[5]}</div>
+  </div>
+`).join('');
+</script>
+</body>
+</html>

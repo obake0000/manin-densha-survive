@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#06060f">
+<meta name="format-detection" content="telephone=no">
+<title>🚃 満員電車サバイブ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+html,body{
+  height:100%;height:100dvh;
+  font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+  overscroll-behavior:none;
+  touch-action:manipulation;
+}
+body{
+  background:#000;
+  color:#fff;display:flex;justify-content:center;overflow:hidden;
+  position:fixed;inset:0;width:100%;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+img{display:block;-webkit-user-drag:none;pointer-events:none;-webkit-touch-callout:none;}
+button{touch-action:manipulation;-webkit-appearance:none;appearance:none;}
+
+/* === メインフレーム (深夜終電モード) === */
+#app{
+  width:100%;max-width:520px;
+  height:100vh;height:100dvh;
+  position:relative;
+  display:flex;flex-direction:column;
+  background:#06060f;
+  overflow:hidden;
+  box-shadow:inset 0 0 80px rgba(0,0,0,.9), inset 0 0 200px rgba(120,80,255,.08);
+  touch-action:manipulation;
+}
+/* 深夜のネオン残光ビネット */
+#app::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:10;
+  background:
+    radial-gradient(ellipse at top, transparent 40%, rgba(80,20,120,.18) 80%, rgba(0,0,0,.55) 100%),
+    radial-gradient(ellipse at bottom, transparent 50%, rgba(0,0,20,.5) 100%);
+  mix-blend-mode:multiply;
+}
+
+/* === 上部HUD (ネオン残光) === */
+.hud{
+  background:linear-gradient(180deg,#0a0820,#02020a);
+  border-bottom:3px solid #fbbf24;
+  padding:8px 10px;
+  box-shadow:0 2px 8px rgba(0,0,0,.85),
+             inset 0 -1px 0 #b45309,
+             inset 0 1px 0 rgba(180,120,255,.18);
+}
+.hud-top{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:12px;font-weight:800;margin-bottom:6px;color:#fbbf24;
+}
+.station-info{display:flex;gap:12px;align-items:center;font-size:13px;color:#fff;}
+.station-info b{color:#fbbf24;font-size:15px;}
+.time-bar{
+  background:#000;border:2px solid #fbbf24;border-radius:6px;
+  padding:2px 10px;color:#fbbf24;font-weight:900;font-size:13px;
+  font-family:"Courier New",monospace;
+}
+.stock{
+  display:flex;align-items:center;gap:4px;
+  background:#000;border:2px solid #fbbf24;border-radius:8px;
+  padding:2px 8px;
+}
+.stock img{width:22px;height:22px;object-fit:contain;object-position:top;}
+.stock-n{font-weight:900;color:#fbbf24;font-size:14px;font-family:"Courier New",monospace;}
+
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;}
+.g{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#fff;}
+.g .lbl{width:42px;display:flex;align-items:center;gap:3px;text-shadow:0 1px 0 #000;}
+.g .lbl span{font-size:13px;}
+.bar{
+  flex:1;height:12px;background:#000;border-radius:0;
+  position:relative;overflow:hidden;border:1px solid #b45309;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.5);
+}
+/* セグメント風 (LED風) */
+.fill{
+  height:100%;transition:width .3s;
+  background:linear-gradient(180deg,var(--c1),var(--c2));
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.3);
+}
+.f-hp{--c1:#ff7a8a;--c2:#dc2626;}
+.f-bt{--c1:#86efac;--c2:#16a34a;}
+.f-st{--c1:#fde047;--c2:#ca8a04;}
+.f-mt{--c1:#c4a8ff;--c2:#7c3aed;}
+.bar::after{
+  content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,transparent 0 5px,rgba(0,0,0,.4) 5px 6px);
+  pointer-events:none;
+}
+
+/* === 戦闘画面 (深夜車内) === */
+.stage{
+  flex:1;position:relative;overflow:hidden;
+  background:
+    linear-gradient(180deg,rgba(10,5,30,.65),rgba(0,0,10,.85)),
+    url('assets/bg-02-train-interior.png') center/cover no-repeat,
+    #02020a;
+  border-bottom:3px solid #fbbf24;
+  filter:brightness(.78) saturate(.85) hue-rotate(-12deg);
+}
+/* 蛍光灯ちらつき */
+.stage::before{
+  content:"";position:absolute;inset:0;z-index:8;pointer-events:none;
+  background:
+    linear-gradient(180deg, rgba(180,220,255,.06) 0%, transparent 8%, transparent 92%, rgba(60,30,90,.12) 100%);
+  animation:flicker 4.7s infinite;
+  mix-blend-mode:screen;
+}
+@keyframes flicker{
+  0%,18%,22%,25%,53%,57%,100%{opacity:1;}
+  20%,24%,55%{opacity:.65;}
+  56%{opacity:.4;}
+}
+/* 群衆シルエット (背景奥にうっすら) */
+.crowd-bg{
+  position:absolute;inset:0;
+  background:url('assets/fx-06-crowd.png') repeat-x center bottom;
+  background-size:auto 85%;
+  opacity:.6;filter:brightness(.45) contrast(1.2);
+  z-index:1;pointer-events:none;
+}
+/* シーン本体 — 主人公 + 脅威 を中央に合成 */
+.scene{
+  position:absolute;inset:0;
+  display:flex;align-items:flex-end;justify-content:center;
+  z-index:2;
+}
+.scene .hero,
+.scene .threat{
+  position:absolute;
+  display:flex;align-items:flex-end;
+}
+.scene .hero{
+  left:-12%; bottom:0%; height:53%;
+  z-index:3;
+  transform-origin:bottom center;
+}
+.scene .hero img{
+  max-height:100%;height:100%;width:auto;
+  object-fit:contain;object-position:bottom;
+  filter:drop-shadow(0 8px 16px rgba(0,0,0,.8));
+}
+.scene .threat{
+  right:-31%; bottom:11%; height:86%;
+  z-index:2;
+  transform-origin:bottom right;
+}
+.scene .threat img{
+  max-height:100%;height:100%;width:auto;
+  object-fit:contain;object-position:bottom-right;
+  filter:drop-shadow(0 8px 16px rgba(0,0,0,.8));
+  animation:bob 1.6s ease-in-out infinite alternate;
+}
+@keyframes bob{from{transform:translateY(-8px) rotate(-1.5deg);}to{transform:translateY(8px) rotate(1.5deg);}}
+.scene .threat.hit img{animation:hitShake .4s;}
+@keyframes hitShake{
+  0%,100%{transform:translateX(0);}
+  20%{transform:translateX(-15px) rotate(-4deg);}
+  60%{transform:translateX(15px) rotate(4deg);}
+}
+/* サブ群衆 (脅威の左右に小さく配置) */
+.extras{position:absolute;inset:0;z-index:1;pointer-events:none;}
+.extra{
+  position:absolute;bottom:0;height:55%;
+  filter:brightness(.35) contrast(1.3) saturate(.5);
+  opacity:.9;
+}
+.extra.e1{left:-5%;height:60%;}
+.extra.e2{right:-3%;height:55%;}
+
+/* タイトルシャウト (画面いっぱいインパクト) */
+.shout{
+  position:absolute;top:6%;left:50%;transform:translateX(-50%);
+  display:flex;gap:10px;align-items:center;
+  pointer-events:none;z-index:4;animation:shoutIn .35s cubic-bezier(.2,1.6,.5,1);
+  white-space:nowrap;
+}
+@keyframes shoutIn{
+  from{opacity:0;transform:translateX(-50%) scale(.3) rotate(-20deg);}
+  to{opacity:1;transform:translateX(-50%) scale(1) rotate(0);}
+}
+.shout .word{
+  background:linear-gradient(180deg,#dc2626,#7f1d1d);
+  color:#fff;font-size:38px;font-weight:900;padding:8px 18px;
+  border:4px solid #000;border-radius:6px;
+  -webkit-text-stroke:1px #000;
+  text-shadow:4px 4px 0 #000, 0 0 12px rgba(255,0,0,.6);
+  transform:rotate(-4deg);
+}
+.shout .word:nth-child(2){
+  background:linear-gradient(180deg,#fbbf24,#b45309);
+  text-shadow:4px 4px 0 #000, 0 0 12px rgba(251,191,36,.6);
+  transform:rotate(3deg);
+}
+
+/* === 名言ティッカー (深夜帰宅勢の心の声) === */
+.quote-bar{
+  background:linear-gradient(180deg,#020208,#000);
+  border-top:1px solid rgba(180,120,255,.25);
+  color:#b794f4;
+  font-size:11px;font-weight:700;
+  padding:5px 12px;
+  overflow:hidden;white-space:nowrap;
+  text-shadow:0 0 6px rgba(167,139,250,.6);
+  font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI",monospace;
+  letter-spacing:.5px;
+}
+.quote-bar .q-prefix{color:#fbbf24;opacity:.7;margin-right:6px;}
+.quote-bar .q-text{display:inline-block;animation:tick 22s linear infinite;}
+@keyframes tick{from{transform:translateX(100%);}to{transform:translateX(-100%);}}
+
+/* === 主人公の心の声 (脅威出現時にランダム表示) === */
+.inner-voice{
+  position:absolute;bottom:14%;left:50%;
+  transform:translateX(-50%);z-index:6;
+  background:rgba(0,0,0,.82);color:#e9d8fd;
+  font-size:13px;font-weight:700;
+  padding:8px 14px;border-left:3px solid #a78bfa;
+  border-radius:4px;max-width:85%;text-align:center;
+  text-shadow:0 1px 0 #000;
+  pointer-events:none;
+  animation:voiceIn .35s, voiceOut .4s 2.6s forwards;
+  box-shadow:0 4px 14px rgba(0,0,0,.6);
+}
+@keyframes voiceIn{from{opacity:0;transform:translate(-50%,8px);}to{opacity:1;transform:translate(-50%,0);}}
+@keyframes voiceOut{to{opacity:0;}}
+.inner-voice::before{content:"💭 ";opacity:.7;}
+
+/* === 脅威タグライン (Persona風サブネーム) === */
+.threat-tag{
+  position:absolute;top:14%;right:6%;z-index:5;pointer-events:none;
+  background:linear-gradient(180deg,#000,#1a0a2a);
+  color:#fbbf24;font-size:10px;font-weight:900;
+  padding:3px 10px;border:1px solid #fde047;border-radius:0;
+  -webkit-text-stroke:.3px #000;
+  text-shadow:1px 1px 0 #000;
+  letter-spacing:1px;
+  box-shadow:0 0 12px rgba(251,191,36,.45);
+  transform:skewX(-8deg);
+  animation:tagPop .35s cubic-bezier(.2,1.6,.5,1);
+  max-width:60%;text-align:center;
+}
+@keyframes tagPop{
+  from{opacity:0;transform:skewX(-8deg) scale(.5);}
+  to{opacity:1;transform:skewX(-8deg) scale(1);}
+}
+
+/* === コマンドパネル === */
+.cmd-panel{
+  background:linear-gradient(180deg,#000,#0a0a18);
+  padding:8px;
+  display:flex;gap:8px;align-items:stretch;
+}
+.cmd-grid{
+  flex:1;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+}
+.cmd{
+  background:linear-gradient(180deg,#1a2540,#0a1224);
+  border:3px solid #fbbf24;border-radius:0;
+  padding:6px 2px;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;
+  cursor:pointer;color:#fff;font-weight:800;
+  transition:transform .08s;
+  box-shadow:inset 0 0 0 1px #000, 0 3px 0 #92400e;
+  font-family:inherit;text-align:center;
+  min-height:84px;
+  position:relative;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:rgba(251,191,36,.3);
+}
+.cmd:active{transform:translateY(2px);box-shadow:inset 0 0 0 1px #000, 0 1px 0 #92400e;}
+.cmd:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5);}
+.cmd .cmd-icon{font-size:24px;line-height:1;filter:drop-shadow(0 2px 0 #000);}
+.cmd .cmd-name{font-size:12px;color:#fff;line-height:1.1;text-shadow:1px 1px 0 #000;font-weight:900;}
+.cmd .cmd-cost{
+  font-size:9px;color:#ff8aa3;font-weight:900;line-height:1.1;
+  background:rgba(0,0,0,.7);padding:2px 4px;width:100%;
+  border-top:1px solid #b45309;
+  letter-spacing:.5px;
+}
+.cmd.special{
+  background:linear-gradient(180deg,#7c3aed,#4c1d95);
+  border-color:#fde047;
+}
+.cmd.special .cmd-icon{filter:drop-shadow(0 0 6px #fde047);}
+
+/* TIMEパネル (右の独立ボックス) */
+.time-panel{
+  background:linear-gradient(180deg,#1a2540,#0a1224);
+  border:3px solid #fbbf24;border-radius:0;
+  box-shadow:inset 0 0 0 1px #000, 0 3px 0 #92400e;
+  padding:6px 10px;
+  display:flex;flex-direction:column;justify-content:space-between;align-items:center;
+  min-width:110px;
+  text-align:center;
+}
+.time-panel .lbl{
+  font-size:10px;color:#fff;line-height:1.2;font-weight:700;
+  text-shadow:1px 1px 0 #000;
+}
+.time-panel .time-val{
+  font-family:"Courier New",monospace;font-weight:900;font-size:13px;
+  color:#fde047;margin-top:4px;
+}
+.time-panel .time-val.urgent{color:#ff2244;animation:pulse .3s infinite alternate;}
+@keyframes pulse{from{transform:scale(1);}to{transform:scale(1.1);}}
+.time-panel .time-num{font-size:26px;line-height:1;}
+/* 必殺ゲージ (TIMEパネル下部) */
+.time-panel .sg-bar{
+  width:100%;height:6px;background:#000;border:1px solid #b45309;
+  margin-top:4px;position:relative;overflow:hidden;
+}
+.time-panel .sg-fill{
+  height:100%;background:linear-gradient(180deg,#a78bfa,#7c3aed);
+  width:0%;transition:width .3s;
+}
+.time-panel .sg-fill.full{background:linear-gradient(180deg,#fde047,#facc15);animation:fullPulse .5s infinite alternate;}
+@keyframes fullPulse{from{filter:brightness(1);}to{filter:brightness(1.6);}}
+
+/* === フローター === */
+.floater{
+  position:absolute;font-size:36px;font-weight:900;pointer-events:none;
+  z-index:5;animation:fl 1.2s ease-out forwards;
+  -webkit-text-stroke:2px #000;text-shadow:0 3px 0 rgba(0,0,0,.5);
+}
+@keyframes fl{
+  0%{opacity:0;transform:translate(-50%,0) scale(.5);}
+  20%{opacity:1;transform:translate(-50%,-20px) scale(1.3);}
+  100%{opacity:0;transform:translate(-50%,-80px) scale(1);}
+}
+
+/* === 結果フラッシュ === */
+.flash{
+  position:absolute;top:35%;left:50%;transform:translate(-50%,-50%);
+  font-size:60px;font-weight:900;pointer-events:none;z-index:6;
+  -webkit-text-stroke:3px #000;
+  text-shadow:0 6px 0 rgba(0,0,0,.5);
+  animation:flashAnim .8s ease-out forwards;
+}
+@keyframes flashAnim{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-15deg);}
+  30%{opacity:1;transform:translate(-50%,-50%) scale(1.3) rotate(-5deg);}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.7) rotate(0deg);}
+}
+
+/* === 駅到着 === */
+.station-fx{
+  position:absolute;top:20%;left:0;right:0;text-align:center;
+  font-size:32px;font-weight:900;color:#fde047;
+  -webkit-text-stroke:2px #000;text-shadow:0 4px 0 rgba(0,0,0,.6);
+  pointer-events:none;z-index:7;
+  animation:rush 1.4s ease-out forwards;
+}
+@keyframes rush{
+  from{opacity:0;transform:translateX(-100%);}
+  30%{opacity:1;transform:translateX(0);}
+  70%{opacity:1;transform:translateX(0);}
+  to{opacity:0;transform:translateX(100%);}
+}
+
+/* === カットイン演出 (漫画風 斜め帯) === */
+.cutin{
+  position:absolute;
+  top:22%; bottom:22%;
+  left:-12%; right:-12%;
+  z-index:12;pointer-events:none;
+  transform:skewY(-7deg);
+  border-top:5px solid #000;
+  border-bottom:5px solid #000;
+  background:#000;
+  box-shadow:
+    0 0 0 3px #fde047,
+    0 0 0 6px #000,
+    0 12px 40px rgba(0,0,0,.85),
+    inset 0 0 60px rgba(0,0,0,.4);
+  overflow:hidden;
+  animation:cutinBand .9s ease-out forwards;
+}
+.cutin .img-wrap{
+  position:absolute;inset:0;
+  transform:skewY(7deg) scale(1.25);
+  overflow:hidden;
+}
+.cutin img{
+  width:100%;height:100%;object-fit:cover;
+  animation:cutinZoom .9s ease-out forwards;
+}
+.cutin::after{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:linear-gradient(115deg,
+    transparent 0 30%, rgba(255,255,255,.55) 36%,
+    transparent 42% 56%, rgba(255,255,255,.35) 62%,
+    transparent 68%);
+  background-size:200% 200%;
+  mix-blend-mode:overlay;
+  animation:cutinSweep .9s ease-out forwards;
+}
+.cutin .cap{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%) skewY(7deg) rotate(-3deg);
+  z-index:3;pointer-events:none;
+  background:linear-gradient(180deg,#dc2626,#7f1d1d);
+  color:#fff;font-size:30px;font-weight:900;
+  padding:6px 22px;border:4px solid #000;border-radius:6px;
+  -webkit-text-stroke:1px #000;
+  text-shadow:3px 3px 0 #000;
+  white-space:nowrap;
+  animation:cutinCap .9s ease-out forwards;
+}
+.cutin.good .cap{background:linear-gradient(180deg,#22c55e,#15803d);}
+.cutin.special .cap{background:linear-gradient(180deg,#a78bfa,#5b21b6);}
+@keyframes cutinBand{
+  0%{opacity:0;clip-path:polygon(0 50%,100% 50%,100% 50%,0 50%);}
+  18%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);}
+  82%{opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);}
+  100%{opacity:0;clip-path:polygon(0 50%,100% 50%,100% 50%,0 50%);}
+}
+@keyframes cutinZoom{
+  0%{transform:scale(1.4);}
+  100%{transform:scale(1.05);}
+}
+@keyframes cutinSweep{
+  0%{background-position:200% 0;}
+  100%{background-position:-100% 0;}
+}
+@keyframes cutinCap{
+  0%{opacity:0;transform:translate(-50%,-50%) skewY(7deg) scale(.3) rotate(-20deg);}
+  25%{opacity:1;transform:translate(-50%,-50%) skewY(7deg) scale(1.25) rotate(-5deg);}
+  100%{opacity:1;transform:translate(-50%,-50%) skewY(7deg) scale(1) rotate(-3deg);}
+}
+
+/* === 必殺技モーダル === */
+.special-modal{
+  position:absolute;inset:0;background:rgba(0,0,0,.85);
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  z-index:15;padding:20px;animation:appear .3s;
+}
+@keyframes appear{from{opacity:0;}to{opacity:1;}}
+.special-modal h2{
+  font-size:24px;color:#fde047;margin-bottom:14px;
+  -webkit-text-stroke:1px #000;text-shadow:0 3px 0 #000;
+}
+.special-list{display:flex;gap:12px;flex-direction:column;width:100%;max-width:380px;}
+.special-card{
+  background:linear-gradient(180deg,#1e3a5f,#0f1c30);
+  border:3px solid #fde047;border-radius:8px;
+  padding:10px;display:flex;gap:10px;align-items:center;
+  cursor:pointer;
+  box-shadow:0 4px 0 #7c2d12;
+  transition:transform .08s;
+}
+.special-card:active{transform:translateY(2px);box-shadow:0 2px 0 #7c2d12;}
+.special-card .em{font-size:36px;}
+.special-card .info{flex:1;text-align:left;}
+.special-card .name{font-size:16px;font-weight:900;color:#fde047;}
+.special-card .desc{font-size:11px;color:#fff;margin-top:2px;}
+
+/* === サウンドトグル === */
+.sfx-toggle{
+  position:absolute;top:8px;right:54px;z-index:25;
+  width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(180deg,#1a1f3a,#0a0a18);
+  border:2px solid #a78bfa;color:#a78bfa;
+  font-size:18px;cursor:pointer;
+  box-shadow:0 0 8px rgba(167,139,250,.5);
+  display:flex;align-items:center;justify-content:center;
+  font-family:inherit;
+}
+.sfx-toggle.muted{border-color:#475569;color:#475569;box-shadow:none;}
+.sfx-toggle:active{transform:translateY(1px);}
+
+/* === レイアウト調整パネル (DEV) === */
+.dev-panel{
+  position:absolute;top:8px;right:8px;z-index:25;
+  font-family:"Courier New",monospace;
+  pointer-events:auto;
+}
+.dev-toggle{
+  width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(180deg,#1a1f3a,#0a0a18);
+  border:2px solid #fde047;color:#fde047;
+  font-size:18px;cursor:pointer;
+  box-shadow:0 0 8px rgba(251,191,36,.5);
+  display:flex;align-items:center;justify-content:center;
+  font-family:inherit;
+}
+.dev-toggle:active{transform:translateY(1px);}
+.dev-body{
+  display:none;
+  margin-top:6px;
+  width:220px;
+  background:rgba(5,3,18,.95);
+  border:2px solid #fde047;
+  border-radius:8px;
+  padding:10px;
+  color:#fde047;font-size:11px;
+  box-shadow:0 4px 20px rgba(0,0,0,.85), 0 0 16px rgba(251,191,36,.3);
+}
+.dev-panel.open .dev-body{display:block;}
+.dev-row{
+  display:grid;grid-template-columns:46px 1fr 42px;
+  gap:6px;align-items:center;margin-bottom:5px;
+}
+.dev-row label{font-weight:900;color:#a78bfa;font-size:10px;}
+.dev-row input[type=range]{width:100%;accent-color:#fde047;}
+.dev-row .v{font-size:10px;color:#fff;text-align:right;font-weight:900;}
+.dev-actions{display:flex;gap:4px;margin-top:8px;}
+.dev-actions button{
+  flex:1;font-family:inherit;font-size:10px;font-weight:900;
+  background:linear-gradient(180deg,#7c3aed,#4c1d95);
+  color:#fff;border:1px solid #fde047;border-radius:4px;
+  padding:5px 6px;cursor:pointer;
+}
+.dev-actions button:active{transform:translateY(1px);}
+.dev-log{
+  margin-top:8px;
+  max-height:120px;overflow:auto;
+  background:#000;border:1px solid #4c1d95;border-radius:4px;
+  padding:6px 8px;font-size:9px;line-height:1.4;color:#86efac;
+  white-space:pre;
+}
+.dev-log:empty::before{content:"(no log yet — 動かすと記録)";opacity:.4;}
+
+/* === イントロ (OP動画 / プロローグ紙芝居) === */
+.intro-overlay{
+  position:absolute;inset:0;z-index:36;background:#000;
+  display:flex;justify-content:center;align-items:center;
+  animation:fadeIn .35s;
+}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.intro-overlay video{
+  width:100%;height:100%;object-fit:cover;background:#000;
+}
+.skip-btn{
+  position:absolute;top:14px;right:14px;z-index:30;
+  background:linear-gradient(180deg,#7c3aed,#4c1d95);
+  color:#fff;border:2px solid #fde047;border-radius:99px;
+  padding:10px 20px;font-weight:900;font-size:13px;
+  cursor:pointer;font-family:inherit;
+  box-shadow:0 0 12px rgba(167,139,250,.6);
+  letter-spacing:1px;
+  min-height:40px;
+  touch-action:manipulation;
+}
+.skip-btn:active{transform:translateY(1px);}
+.prologue-frame{
+  position:relative;width:100%;height:100%;
+  background:#000;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+}
+.prologue-frame img{
+  width:100%;height:100%;object-fit:cover;opacity:0;
+  animation:pZoom 3.2s ease-out forwards;
+}
+@keyframes pZoom{
+  0%  {opacity:0;transform:scale(1.15);}
+  15% {opacity:1;}
+  85% {opacity:1;}
+  100%{opacity:0;transform:scale(1.02);}
+}
+.prologue-caption{
+  position:absolute;bottom:70px;left:50%;
+  transform:translateX(-50%);
+  background:rgba(0,0,0,.88);
+  color:#fde047;font-weight:900;font-size:17px;
+  padding:12px 22px;border:2px solid #fde047;border-radius:6px;
+  max-width:84%;text-align:center;line-height:1.6;
+  text-shadow:0 2px 0 #000, 0 0 12px rgba(251,191,36,.5);
+  letter-spacing:.5px;
+  animation:capIn .35s, capOut .4s 2.4s forwards;
+}
+@keyframes capIn{from{opacity:0;transform:translate(-50%,18px);}to{opacity:1;transform:translate(-50%,0);}}
+@keyframes capOut{to{opacity:0;}}
+.prologue-dots{
+  position:absolute;bottom:28px;left:50%;transform:translateX(-50%);
+  display:flex;gap:8px;z-index:31;
+}
+.prologue-dots span{
+  width:9px;height:9px;border-radius:50%;
+  background:rgba(255,255,255,.18);
+  border:1px solid rgba(253,224,71,.5);
+  transition:background .2s;
+}
+.prologue-dots span.on{
+  background:#fde047;box-shadow:0 0 8px rgba(251,191,36,.85);
+}
+.prologue-vignette{
+  position:absolute;inset:0;z-index:5;pointer-events:none;
+  background:
+    radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.6) 100%);
+}
+.intro-label{
+  position:absolute;top:18px;left:18px;z-index:30;
+  font-size:11px;color:#a78bfa;letter-spacing:4px;font-weight:900;
+  text-shadow:0 0 10px rgba(167,139,250,.8);
+}
+
+/* === オープニング動画 (タイトル背景) === */
+.opening-video{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;z-index:0;
+  filter:brightness(.55) saturate(.85) blur(1px);
+}
+.opening-video-tint{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(10,5,30,.6),rgba(0,0,0,.85)),
+    radial-gradient(ellipse at center, transparent 30%, rgba(80,20,120,.4) 100%);
+}
+
+/* === OVERLAY === */
+.overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(5,3,18,.95),rgba(0,0,0,.98));
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:24px;text-align:center;z-index:35;
+  overflow-y:auto;
+}
+.overlay > *{position:relative;z-index:2;}
+.overlay.title-overlay{padding:18px;}
+.overlay.title-overlay::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 30%, rgba(80,20,120,.5) 100%);
+}
+.tag-line{
+  font-size:13px;color:#a78bfa;letter-spacing:3px;font-weight:800;
+  margin:4px 0 8px;text-shadow:0 0 10px rgba(167,139,250,.7);
+}
+.tag-line.warn{color:#ff6680;text-shadow:0 0 10px rgba(255,80,120,.7);}
+.overlay-logo{width:80%;max-width:340px;margin-bottom:8px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));}
+.overlay-char{width:160px;height:220px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6));}
+.overlay p{font-size:14px;color:#fff;margin:6px 0;line-height:1.6;font-weight:700;}
+.overlay .btn{
+  padding:14px 28px;border:3px solid #fde047;border-radius:8px;font-size:18px;font-weight:900;
+  background:linear-gradient(180deg,#dc2626,#7f1d1d);color:#fff;cursor:pointer;
+  box-shadow:0 4px 0 #450a0a;margin-top:20px;
+}
+.overlay .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #450a0a;}
+.endbadge{width:200px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));}
+.badge-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px;}
+.badge{padding:4px 12px;border:2px solid #fde047;border-radius:99px;font-size:12px;font-weight:900;background:#0a0a18;color:#fff;}
+
+/* === レスポンシブ (スマホ最適化) === */
+@media (max-width: 400px){
+  .hud{padding:7px 8px;}
+  .hud-top{font-size:11px;margin-bottom:4px;}
+  .station-info{font-size:12px;gap:8px;}
+  .stock img{width:18px;height:18px;}
+  .stock-n{font-size:13px;}
+  .g{font-size:10px;}
+  .g .lbl{width:40px;}
+  .shout .word{font-size:30px;padding:6px 14px;}
+  .threat-tag{font-size:9px;padding:2px 8px;max-width:55%;}
+  .inner-voice{font-size:12px;padding:7px 12px;bottom:13%;}
+  .cmd-panel{padding:6px;gap:6px;}
+  .cmd{min-height:74px;border-width:2px;}
+  .cmd .cmd-icon{font-size:20px;}
+  .cmd .cmd-name{font-size:11px;}
+  .cmd .cmd-cost{font-size:8px;}
+  .time-panel{min-width:88px;padding:5px 7px;}
+  .time-panel .time-num{font-size:22px;}
+  .quote-bar{font-size:10px;padding:4px 10px;}
+  .overlay{padding:18px;}
+  .overlay-logo{width:78%;max-width:280px;}
+  .overlay-char{width:130px;height:180px;}
+  .overlay p{font-size:13px;}
+  .overlay .btn{padding:12px 22px;font-size:16px;}
+  .endbadge{width:160px;}
+  .badge{padding:3px 9px;font-size:11px;}
+  .prologue-caption{font-size:15px;padding:10px 16px;bottom:60px;}
+  .flash{font-size:48px;}
+  .station-fx{font-size:24px;}
+  .cutin .cap{font-size:24px;padding:5px 16px;}
+}
+@media (max-width: 340px){
+  .shout .word{font-size:24px;padding:4px 10px;}
+  .cmd{min-height:68px;}
+  .cmd .cmd-icon{font-size:18px;}
+  .cmd .cmd-name{font-size:10px;}
+  .overlay-char{width:110px;height:150px;}
+  .flash{font-size:40px;}
+}
+@media (max-height: 640px){
+  .hud{padding:5px 8px;}
+  .gauges{gap:2px 10px;}
+  .bar{height:10px;}
+  .cmd{min-height:70px;}
+  .cmd-panel{padding:5px;}
+  .quote-bar{padding:3px 10px;font-size:10px;}
+  .overlay-char{height:140px;width:120px;}
+}
+/* DEV/SFXパネルが小画面でハミ出さないように */
+@media (max-width: 360px){
+  .dev-body{width:200px;font-size:10px;}
+  .dev-row{grid-template-columns:42px 1fr 36px;gap:4px;}
+}
+/* 横向き警告 */
+@media (orientation:landscape) and (max-height: 480px){
+  body::before{
+    content:"📱 縦向きでプレイしてください";
+    position:fixed;inset:0;z-index:9999;
+    background:#06060f;color:#fde047;
+    display:flex;justify-content:center;align-items:center;
+    font-size:18px;font-weight:900;text-align:center;
+    padding:20px;letter-spacing:2px;
+    text-shadow:0 0 12px rgba(251,191,36,.6);
+  }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 上部HUD -->
+  <div class="hud">
+    <div class="hud-top">
+      <div class="station-info">
+        次は <b id="curStation">渋谷</b>
+        <span style="color:#94a3b8;">あと <span id="distance" style="color:#fde047;">5</span>駅</span>
+      </div>
+      <div class="stock">
+        <img src="assets/char-01-neutral.png" alt="">
+        <span class="stock-n">×<span id="combo">00</span></span>
+      </div>
+    </div>
+    <div class="gauges">
+      <div class="g">
+        <span class="lbl">体力<span>❤</span></span>
+        <div class="bar"><div class="fill f-hp" id="b-hp" style="width:100%"></div></div>
+      </div>
+      <div class="g">
+        <span class="lbl">足場<span>👟</span></span>
+        <div class="bar"><div class="fill f-st" id="b-st" style="width:100%"></div></div>
+      </div>
+      <div class="g">
+        <span class="lbl">電池<span>🔋</span></span>
+        <div class="bar"><div class="fill f-bt" id="b-bt" style="width:100%"></div></div>
+      </div>
+      <div class="g">
+        <span class="lbl">メンタル<span>🧠</span></span>
+        <div class="bar"><div class="fill f-mt" id="b-mt" style="width:100%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 戦闘画面 -->
+  <div class="stage" id="stage">
+    <div class="crowd-bg"></div>
+    <div class="extras">
+      <img class="extra e1" src="assets/enemy-02.png" alt="">
+      <img class="extra e2" src="assets/enemy-08.png" alt="">
+    </div>
+    <div class="scene">
+      <div class="threat" id="threat">
+        <img id="t-img" src="assets/enemy-01.png" alt="">
+      </div>
+      <div class="hero" id="hero">
+        <img id="hero-img" src="assets/char-02-panic.png" alt="">
+      </div>
+    </div>
+    <div class="threat-tag" id="threat-tag" style="display:none;">— 歩く凶器 —</div>
+
+    <!-- サウンドトグル -->
+    <button class="sfx-toggle" id="sfx-toggle" onclick="toggleSfx()" title="音量">🔊</button>
+
+    <!-- レイアウト調整パネル (DEV) -->
+    <div class="dev-panel" id="dev-panel">
+      <button class="dev-toggle" onclick="toggleDevPanel()" title="レイアウト調整">🔧</button>
+      <div class="dev-body">
+        <div style="font-weight:900;margin-bottom:6px;color:#fde047;letter-spacing:1px;">⚙ LAYOUT — HERO 👤</div>
+        <div class="dev-row"><label>Hero H</label><input type="range" min="15" max="200" value="53" id="dev-hh"><span class="v" id="dev-hh-v">53%</span></div>
+        <div class="dev-row"><label>Hero X</label><input type="range" min="-50" max="80" value="-12" id="dev-hx"><span class="v" id="dev-hx-v">-12%</span></div>
+        <div class="dev-row"><label>Hero Y</label><input type="range" min="-20" max="60" value="0" id="dev-hy"><span class="v" id="dev-hy-v">0%</span></div>
+        <div style="font-weight:900;margin:8px 0 6px;color:#ff6680;letter-spacing:1px;">⚔ THREAT 👹</div>
+        <div class="dev-row"><label>Thr H</label><input type="range" min="15" max="200" value="86" id="dev-th"><span class="v" id="dev-th-v">86%</span></div>
+        <div class="dev-row"><label>Thr X</label><input type="range" min="-50" max="80" value="-31" id="dev-tx"><span class="v" id="dev-tx-v">-31%</span></div>
+        <div class="dev-row"><label>Thr Y</label><input type="range" min="-20" max="60" value="11" id="dev-ty"><span class="v" id="dev-ty-v">11%</span></div>
+        <div style="font-weight:900;margin:8px 0 6px;color:#a78bfa;letter-spacing:1px;">🌐 GLOBAL</div>
+        <div class="dev-row"><label>Stage</label><input type="range" min="50" max="150" value="100" id="dev-sf"><span class="v" id="dev-sf-v">100%</span></div>
+        <div class="dev-actions">
+          <button onclick="logDev()">📝 LOG</button>
+          <button onclick="copyDev()">📋 COPY</button>
+          <button onclick="resetDev()">↺ RESET</button>
+          <button onclick="clearDevLog()">🗑 CLR</button>
+        </div>
+        <div style="font-weight:900;margin:8px 0 6px;color:#86efac;letter-spacing:1px;font-size:10px;">🧪 ENDING テスト</div>
+        <div class="dev-actions" style="flex-wrap:wrap;">
+          <button onclick="testEnd('GOOD')" style="background:linear-gradient(180deg,#22c55e,#15803d);">🏁 GOOD</button>
+          <button onclick="testEnd('NORMAL')" style="background:linear-gradient(180deg,#3b82f6,#1d4ed8);">😅 NORMAL</button>
+          <button onclick="testEnd('BAD_HP')" style="background:linear-gradient(180deg,#dc2626,#7f1d1d);">❤ BAD_HP</button>
+          <button onclick="testEnd('BAD_MT')" style="background:linear-gradient(180deg,#dc2626,#7f1d1d);">🧠 BAD_MT</button>
+          <button onclick="testEnd('BAD_BT')" style="background:linear-gradient(180deg,#dc2626,#7f1d1d);">🔋 BAD_BT</button>
+          <button onclick="testEnd('BAD_ST')" style="background:linear-gradient(180deg,#dc2626,#7f1d1d);">👟 BAD_ST</button>
+        </div>
+        <div class="dev-log" id="dev-log"></div>
+      </div>
+    </div>
+
+    <div class="shout" id="shout">
+      <span class="word" id="shout1">急ブレーキ!!</span>
+      <span class="word" id="shout2">人の壁</span>
+    </div>
+  </div>
+
+  <!-- 名言ティッカー (深夜帰宅勢の心の声) -->
+  <div class="quote-bar">
+    <span class="q-prefix">🕛 深夜帰宅勢の心の声:</span>
+    <span class="q-text" id="quote-text">「明日も同じ電車に乗ります」</span>
+  </div>
+
+  <!-- コマンド+TIMEパネル -->
+  <div class="cmd-panel">
+    <div class="cmd-grid" id="cmd-grid"></div>
+    <div class="time-panel">
+      <span class="lbl">コマンドを<br>選択!</span>
+      <div class="time-val"><span style="font-size:9px;">TIME</span><br><span class="time-num" id="time">5.00</span></div>
+      <div class="sg-bar" title="必殺ゲージ"><div class="sg-fill" id="sg-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- 必殺技モーダル -->
+  <div class="special-modal" id="special-modal" style="display:none;">
+    <h2>⚡ 必殺技!</h2>
+    <div class="special-list" id="special-list"></div>
+    <button class="btn" onclick="closeSpecial()" style="margin-top:14px;padding:8px 20px;font-size:14px;">キャンセル</button>
+  </div>
+
+  <!-- OPENING (フルスクリーン動画) -->
+  <div class="intro-overlay" id="op-overlay" style="display:none;">
+    <div class="intro-label">▶ OPENING</div>
+    <video id="op-video" playsinline preload="auto">
+      <source src="assets/opening.mp4" type="video/mp4">
+    </video>
+    <button class="skip-btn" onclick="skipOpening()">SKIP ▶▶</button>
+  </div>
+
+  <!-- PROLOGUE (紙芝居) -->
+  <div class="intro-overlay" id="pr-overlay" style="display:none;">
+    <div class="intro-label">▼ PROLOGUE</div>
+    <div class="prologue-frame">
+      <img id="pr-img" src="" alt="">
+      <div class="prologue-vignette"></div>
+      <div class="prologue-caption" id="pr-cap"></div>
+    </div>
+    <div class="prologue-dots" id="pr-dots"></div>
+    <button class="skip-btn" onclick="skipPrologue()">SKIP ▶▶</button>
+  </div>
+
+  <!-- ENDING (紙芝居) -->
+  <div class="intro-overlay" id="ed-overlay" style="display:none;">
+    <div class="intro-label" id="ed-label">▼ ENDING</div>
+    <div class="prologue-frame">
+      <img id="ed-img" src="" alt="">
+      <div class="prologue-vignette"></div>
+      <div class="prologue-caption" id="ed-cap"></div>
+    </div>
+    <div class="prologue-dots" id="ed-dots"></div>
+    <button class="skip-btn" onclick="skipEnding()">SKIP ▶▶</button>
+  </div>
+
+  <!-- スタート画面 (動画背景つき) -->
+  <div class="overlay title-overlay" id="start">
+    <video class="opening-video" autoplay muted loop playsinline>
+      <source src="assets/opening.mp4" type="video/mp4">
+    </video>
+    <div class="opening-video-tint"></div>
+
+    <img src="assets/ui2-01-logo.png" class="overlay-logo" alt="満員電車サバイブ">
+    <div class="tag-line">— 深 夜 終 電 編 —</div>
+    <div class="tag-line warn">▼ 帰 れ る か は 運 ▼</div>
+
+    <img src="assets/char-02-panic.png" class="overlay-char" alt="">
+
+    <p style="font-size:15px;margin:14px 0;line-height:1.7;">
+      日付が変わった、午前0時の終電。<br>
+      酔っ払い、舌打ち、嘔吐の予感。<br>
+      巨大リュック、香水OL、不動の地縛霊。<br>
+      満員電車は、社会の縮図 ── そして地獄。<br>
+      <span style="color:#fde047;">あなたは無事に、家に帰れますか?</span>
+    </p>
+    <p style="font-size:11px;opacity:.85;line-height:1.7;">
+      💀 帰宅は権利ではなく <b style="color:#ff6680;">運</b><br>
+      ❤ 体力0%で <b>駅員に揺さぶり起こされる</b><br>
+      🧠 メンタル0%で <b>終点 横浜</b> 直通<br>
+      🔋 電池0%で Suica は <b>ただの石</b><br>
+      👟 足場0%で <b>転倒、SNSで晒される</b><br>
+      ⚡ 5駅生き延びれば、品川到着 (生還)
+    </p>
+    <button class="btn" onclick="startGame()">▶ 終電に乗る (覚悟)</button>
+    <p style="font-size:9px;opacity:.6;margin-top:14px;line-height:1.6;">
+      ※帰れなくても自己責任です<br>
+      ※プレイは現実逃避の一種です<br>
+      ※明日もまた、同じ電車に乗ります
+    </p>
+  </div>
+
+</div>
+
+<script>
+const STATIONS = ['新宿','代々木','原宿','渋谷','恵比寿','目黒','五反田','大崎','品川'];
+
+// === 名言ティッカー (深夜帰宅勢の心の声・ブラックジョーク) ===
+const QUOTES = [
+  '「明日も同じ電車に乗ります」',
+  '「希望は終電と共に去る」',
+  '「ここで降りたら詰む。乗ってても詰む」',
+  '「酒は人を本性に戻す。本性は最悪」',
+  '「電車は社会の縮図。だいたい腐ってる」',
+  '「次の駅で奇跡が起きるはず (起きない)」',
+  '「心はとうに新宿で死んでいる」',
+  '「ベンチで寝るのも一つの帰宅」',
+  '「Suicaが残金不足。人生も残量不足」',
+  '「明日の自分が今日の自分を恨んでいる」',
+  '「終点横浜、それは終わりじゃなく始まり (絶望の)」',
+  '「酔っ払いの隣に座った時点で詩は完成」',
+  '「タクシー代 = 月の食費」',
+  '「家には誰もいない。それは平日も同じ」',
+  '「会社辞めたい (29回目)」',
+  '「人類は密になりすぎた。社会的距離は最低3mです」',
+  '「電車内は文明の最終試験会場」',
+  '「酔っ払いから漂うのは、未来の自分の匂い」',
+  '「リュック男に告ぐ。前で抱けば命が救える」',
+  '「他人の咳が、自分の不安を増幅させる」',
+  '「車内アナウンス『ご乗車ありがとうございます』はブラックジョーク」',
+  '「終電とは、社会から見放された者たちの集会」',
+  '「目を閉じれば、ここは天国 (現実逃避)」',
+  '「メンタル残量、月曜の朝で0%」',
+  '「給料日まであと20日。終電は毎日」',
+  '「『すいません』を1日30回言う仕事、それが通勤」',
+  '「人間の本性は満員電車で現れる。だいたい醜い」',
+  '「『開いてるよ』と言われた中ほどの空間、嘘」',
+  '「優先席に座ってる若者を許せ。彼も帰りたいんだ」',
+  '「キャリーケースを引く男、罪深い」',
+  '「ベビーカー突入、それは父権制への抵抗」',
+  '「眠れない夜のため、人は終電に乗る」',
+  '「終電を逃した者だけが、本当の自由を知る (タクシー代を犠牲に)」',
+  '「電車の揺れは、人生のメタファー」',
+  '「定期券が今月末で切れる。人生も今月末で切れたい」',
+  '「『満員電車で空気読め』という空気を読みたくない」',
+  '「終電で隣の席が空いた。理由は考えるな」',
+  '「酔っ払いの語りに耳を傾けると、5年後の自分が見える」',
+  '「車内で泣いてる女性、見て見ぬふりが優しさ」',
+  '「明日の天気は曇り、心は雨」',
+  '「『次は新宿』とアナウンスされるたび、転職を考える」',
+  '「終電のラスト3駅は人類の縮図」',
+  '「足を踏まれても謝るのが日本人」',
+  '「『お先に失礼します』と言って降りる勇気が欲しい」',
+  '「車掌さんも帰りたいだろうな」',
+  '「家賃を考えると、ここで寝ても安いか」',
+  '「人混みで泣くと、誰も気づかない (利点)」',
+  '「終電で本を読む人、たまにいる。尊い」',
+  '「スマホの充電と、心の充電が同期している」',
+  '「次の駅で座れたら、今日は勝ち」',
+  '「『山手線一周してから帰ろうかな』と思った夜」',
+  '「家のドアを開けた瞬間が、一日のクライマックス」',
+  '「自由席なのに、選択の自由はない」',
+  '「明日も生きるために、今日を耐える」',
+  '「酔っ払いの嘔吐音、それは社会への警鐘」',
+  '「終電に乗らない人生を、いつか手に入れたい」',
+  '「電車に揺られて、心も揺れる」',
+  '「他人の体温で暖を取る、それが冬の終電」',
+  '「『大丈夫ですか?』と聞ける勇気は、まだ持てない」',
+  '「無言で席を譲り合う、それが大人」',
+  '「『すみません』『いえ』の2語で会話が完結する文化」',
+  '「会社員10年目、ようやく終電のコツを掴んだ」',
+  '「コツとは、諦めること」',
+  '「もう何回目の『今夜こそ早く帰る』だろう」',
+  '「終電後の駅員さんは、深夜帯の聖職者」',
+  '「終電は社会の良心。乗り遅れた人を見放さない (タクシー乗り場まで)」',
+  '「窓の外、自分の顔が映る。疲れた顔だ」',
+  '「今日の自分、お疲れさま。明日も頑張れ」',
+];
+
+// === 脅威 (タグライン追加・主人公の心の声追加) ===
+const THREATS = [
+  {img:'assets/enemy-01.png',name:'巨大リュック',     tag:'歩く凶器',          shout:['ドカッ!!','リュック'], type:'push',  scene:'assets/scene-02-backpack.png',
+   voices:['前で抱けばいいのに…','頭ほどの大きさは罪','質量保存の法則を学んでない','明日の朝刊に載るやつだ']},
+  {img:'assets/enemy-02.png',name:'肘アタックおじさん',tag:'気づかぬ加害者',     shout:['コツン!','肘'],       type:'push',  scene:'assets/scene-05-elbow.png',
+   voices:['本人は気づいてない…','肘の角度が攻撃的','スマホ見るな、周り見ろ','肋骨に来た']},
+  {img:'assets/enemy-03.png',name:'香水OL接近',       tag:'嗅覚テロ',          shout:['ムワッ!!','香水'],    type:'mental',scene:'assets/scene-03-perfume.png',
+   voices:['息ができない…','つけ過ぎ、いや量産型','花のような毒ガス','彼女もたぶん帰りたい']},
+  {img:'assets/enemy-04.png',name:'ドア前動かないマン',tag:'不動の地縛霊',       shout:['壁!!','人の壁'],     type:'block', scene:'assets/scene-04-door-block.png',
+   voices:['一回降りろ、頼む','地縛霊か?','降りる人いるんだけど…','ヘッドホン外して']},
+  {img:'assets/enemy-05.png',name:'夜勤帰り酔っ払い',  tag:'明日の自分',        shout:['ウェ…','嘔吐予兆'],    type:'shake', scene:'assets/scene-07-drunk.png',
+   voices:['…吐かないでくれ','明日の自分かもしれない','StrongZeroの香り','涙の理由は聞かない']},
+  {img:'assets/enemy-06.png',name:'ベビーカー突入',   tag:'母は強し (父は消失)',shout:['ガコッ','ベビー'],    type:'block', scene:'assets/scene-06-stroller.png',
+   voices:['深夜にベビーカー…?','母は強し、父は不在','赤ちゃんは元気そう','道を空けるべきか']},
+  {img:'assets/enemy-07.png',name:'学生デカリュック',  tag:'未来の社畜',        shout:['ボンッ','リュック'],   type:'push',  scene:'assets/scene-02-backpack.png',
+   voices:['きみも将来こうなる','部活帰りか?','リュックがでかい、青春','体力がうらやましい']},
+  {img:'assets/enemy-08.png',name:'舌打ちサラリーマン',tag:'他人の不機嫌',      shout:['チッ!','舌打ち'],     type:'mental',scene:'assets/scene-01-pinch.png',
+   voices:['俺は何もしてない…','八つ当たり、迷惑','上司に言えない不満','明日もよろしく']},
+  {img:'assets/enemy-09.png',name:'眠気の波',         tag:'終電の魔',          shout:['ガクッ','睡魔'],     type:'mental',scene:'assets/scene-08-sleepy.png',
+   voices:['ここで寝たら終わり','瞼が…重い','寝過ごす夢を見るな','カフェイン切れた']},
+  {img:'assets/enemy-10.png',name:'急ブレーキ!!',     tag:'誰かの責任',        shout:['急ブレーキ!!','人の壁'], type:'shake', scene:'assets/scene-01-pinch.png',
+   voices:['誰か倒れたか?','体勢崩れる…!','遅延だけはやめてくれ','犯人探しが始まる']},
+];
+
+// === コマンド (ブラックジョーク版コスト) ===
+const COMMANDS = [
+  {id:'brace', name:'踏ん張る', icon:'💪', cost:'気合で耐える', counter:'push',
+   effect:{good:{}, bad:{hp:-15}}, ok:{hp:-5}},
+  {id:'strap', name:'吊り革確保', icon:'🎯', cost:'掴むのは今', counter:'shake',
+   effect:{good:{st:5}, bad:{hp:-10,st:-15}}, ok:{st:-3}},
+  {id:'tilt',  name:'物理回避', icon:'↗️', cost:'体を斜めに', counter:'block',
+   effect:{good:{}, bad:{hp:-8,st:-8}}, ok:{hp:-3,st:-3}},
+  {id:'zen',   name:'諦観', icon:'🧘', cost:'現実逃避', counter:'mental',
+   effect:{good:{mt:8}, bad:{mt:-12}}, ok:{mt:-2}},
+];
+
+// === 必殺技 (ブラックジョーク版) ===
+const SPECIALS = [
+  {id:'breath', name:'現実逃避の呼吸',     em:'🧘', desc:'目を背けてMT全回復',      fn:()=>{S.mt=100;}},
+  {id:'guard',  name:'他人拒絶バリア',     em:'🛡️', desc:'次3回 体力ダメ半減 (人嫌い)',fn:()=>{S.shield=3;}},
+  {id:'wave',   name:'「降りまーす!!」絶叫', em:'🌊', desc:'人の波を割って1駅前進',     fn:()=>{stationAdvance();}},
+  {id:'foot',   name:'ヤンキー座り (車内)',  em:'🦵', desc:'マナー喪失と引き換えに足場全回復',fn:()=>{S.st=100;}},
+];
+
+// === Flash 文言ランダム (大幅拡張) ===
+const FLASH_GOOD = [
+  '完璧!','勝利!','傑作!','見事!','奇跡!','才能!','神!','天才!','正解!','VERY GOOD!',
+  '上出来','よくやった','華麗!','エース!','MVP!','社会の鏡','見事な回避','名人芸',
+  'PERFECT!','文句なし','勝ち確','ナイス!','秀逸','賢明','英雄'
+];
+const FLASH_BAD  = [
+  'ミス!','詰み','終わった','知らんがな','社畜失格','詰んだ…','BAD!','痛恨','失敗',
+  '事故','大失策','悲報','社会不適合','戦犯','下手!','謝罪案件','大惨事','土下座案件',
+  'NG!','残念','ヤバい','詰みオブ詰み','負け確','社畜の鑑(笑)','逝った'
+];
+const FLASH_OK   = [
+  'まあまあ','妥協','次行こう','耐えた','凡庸','-3点','OK','まぁ…','普通',
+  '及第点','可','凡作','まあ生きてる','ギリ','妥当','標準','平凡','ノーマル',
+  'まずまず','許容範囲','60点','C評価','人並み','可もなく不可もなく','-α'
+];
+const FLASH_TIME = [
+  'TIME UP!','時間切れ','迷うな','終わり','詰み確定','間に合わず','遅延!','遅すぎる',
+  '考えすぎ','フリーズ','機会損失','時は金なり','タイムロス','即死',
+  '反応速度0','チャンス逃失','OUT!','間に合わない','頭真っ白','遅刻確定'
+];
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+const S = {
+  hp:100, bt:100, st:100, mt:100,
+  stationIdx:0, totalStations:5,
+  combo:0, maxCombo:0,
+  special:0, // 必殺ゲージ 0-100
+  shield:0,
+  timeLeft:5.0,
+  busy:false, ended:false,
+  current:null,
+  timerId:null,
+};
+
+function $(id){return document.getElementById(id);}
+function clamp(v,a=0,b=100){return Math.max(a,Math.min(b,v));}
+
+function render(){
+  $('b-hp').style.width = S.hp+'%';
+  $('b-st').style.width = S.st+'%';
+  $('b-bt').style.width = S.bt+'%';
+  $('b-mt').style.width = S.mt+'%';
+  $('combo').textContent = String(S.combo).padStart(2,'0');
+  $('distance').textContent = S.totalStations - S.stationIdx;
+  $('curStation').textContent = STATIONS[S.stationIdx+1] || '品川';
+  $('sg-fill').style.width = S.special+'%';
+  $('sg-fill').classList.toggle('full', S.special>=100);
+}
+
+function buildCommands(){
+  const grid = $('cmd-grid');
+  grid.innerHTML = '';
+  COMMANDS.forEach(c=>{
+    const b = document.createElement('button');
+    b.className = 'cmd';
+    b.dataset.id = c.id;
+    b.innerHTML = `
+      <span class="cmd-icon">${c.icon}</span>
+      <span class="cmd-name">${c.name}</span>
+      <span class="cmd-cost">${c.cost}</span>
+    `;
+    b.onclick = ()=>chooseCmd(c.id);
+    grid.appendChild(b);
+  });
+  // TIMEパネルをクリックで必殺技(ゲージ満タン時)
+  document.querySelector('.time-panel').onclick = ()=>{
+    if(S.special >= 100 && !S.busy && !S.ended) openSpecial();
+  };
+}
+
+function setBtnsDisabled(d){
+  document.querySelectorAll('.cmd').forEach(b=>{ b.disabled = d; });
+}
+
+function spawnThreat(){
+  if(S.ended) return;
+  S.current = THREATS[Math.floor(Math.random()*THREATS.length)];
+  $('t-img').src = S.current.img;
+  $('shout1').textContent = S.current.shout[0];
+  $('shout2').textContent = S.current.shout[1];
+  // shout 再生
+  const sh = $('shout');
+  sh.style.animation = 'none'; void sh.offsetWidth; sh.style.animation = 'shoutIn .4s ease-out';
+  // タグライン (Persona風サブネーム)
+  const tag = $('threat-tag');
+  tag.textContent = `— ${S.current.tag} —`;
+  tag.style.display = 'block';
+  tag.style.animation = 'none'; void tag.offsetWidth; tag.style.animation = 'tagPop .35s cubic-bezier(.2,1.6,.5,1)';
+  // 主人公の心の声
+  if(S.current.voices && S.current.voices.length){
+    const old = document.querySelector('.inner-voice'); if(old) old.remove();
+    const iv = document.createElement('div');
+    iv.className = 'inner-voice';
+    iv.textContent = pick(S.current.voices);
+    $('stage').appendChild(iv);
+    setTimeout(()=>iv.remove(), 3000);
+  }
+  // hero パニック
+  $('hero-img').src = (S.hp<30||S.mt<30) ? 'assets/char-03-broken.png' : 'assets/char-02-panic.png';
+  $('threat').classList.remove('hit');
+  // タイマー
+  S.timeLeft = 5.0;
+  S.busy = false;
+  setBtnsDisabled(false);
+  startTimer();
+}
+
+// 名言ティッカーを定期で差し替え
+function rotateQuote(){
+  const q = $('quote-text');
+  if(!q) return;
+  q.textContent = pick(QUOTES);
+}
+setInterval(rotateQuote, 22000);
+
+function startTimer(){
+  clearInterval(S.timerId);
+  S.timerId = setInterval(()=>{
+    if(S.busy || S.ended){ clearInterval(S.timerId); return; }
+    S.timeLeft -= 0.05;
+    if(S.timeLeft <= 0){
+      S.timeLeft = 0;
+      $('time').textContent = '0.00';
+      timeout();
+      return;
+    }
+    $('time').textContent = S.timeLeft.toFixed(2);
+    $('time').parentElement.classList.toggle('urgent', S.timeLeft < 1.5);
+  }, 50);
+}
+
+function timeout(){
+  S.busy = true;
+  setBtnsDisabled(true);
+  S.combo = 0;
+  applyEffect({hp:-15, mt:-10});
+  showFlash(pick(FLASH_TIME), '#ff2244');
+  shakeHero();
+  Au.play('time');
+  if(S.current){ Au.play('cutin'); showCutIn(S.current.scene, S.current.shout[0]); }
+  render();
+  setTimeout(()=>{ if(!checkEnd()) spawnThreat(); }, 1000);
+}
+
+function applyEffect(e){
+  for(const k in e){
+    let v = e[k];
+    if(k==='hp' && v<0 && S.shield>0){ v = Math.ceil(v/2); S.shield--; }
+    S[k] = clamp(S[k]+v, 0, 100);
+    if(v!==0){
+      const sym = {hp:'❤',bt:'🔋',st:'👟',mt:'🧠'}[k];
+      showFloater(`${sym}${v>0?'+':''}${v}`, v>0?'#22c55e':'#ff2244');
+    }
+  }
+}
+
+function chooseCmd(id){
+  if(S.busy||S.ended) return;
+  Au.play('tap');
+  S.busy = true;
+  setBtnsDisabled(true);
+  clearInterval(S.timerId);
+  const cmd = COMMANDS.find(c=>c.id===id);
+  const isCounter = cmd.counter === S.current.type;
+  let advance = false;
+  if(isCounter){
+    // 完璧!
+    S.combo++;
+    if(S.combo>S.maxCombo) S.maxCombo = S.combo;
+    applyEffect(cmd.effect.good);
+    S.special = clamp(S.special + 25, 0, 100);
+    showFlash(pick(FLASH_GOOD), '#22c55e');
+    $('hero-img').src = 'assets/char-04-happy.png';
+    Au.play('good');
+    advance = true;
+  } else {
+    // 不適切
+    S.combo = 0;
+    const isBad = (cmd.id==='strap' && S.current.type==='mental') ||
+                  (cmd.id==='zen'   && S.current.type==='push') ||
+                  (cmd.id==='brace' && S.current.type==='mental');
+    applyEffect(isBad ? cmd.effect.bad : cmd.ok);
+    S.special = clamp(S.special + 5, 0, 100);
+    showFlash(isBad ? pick(FLASH_BAD) : pick(FLASH_OK), isBad ? '#ff2244' : '#fbbf24');
+    if(isBad){ shakeHero(); Au.play('bad'); if(S.current){ Au.play('cutin'); showCutIn(S.current.scene, S.current.shout[0]); } }
+    else { Au.play('ok'); }
+  }
+  // 電池消耗
+  S.bt = clamp(S.bt - 2, 0, 100);
+  render();
+  if(advance) stationAdvance();
+  setTimeout(()=>{ if(!checkEnd()) spawnThreat(); }, 800);
+}
+
+function stationAdvance(){
+  S.stationIdx++;
+  const name = STATIONS[S.stationIdx+1] || '品川';
+  const el = document.createElement('div');
+  el.className = 'station-fx';
+  Au.play('station');
+  if(S.stationIdx>=S.totalStations){
+    el.textContent = '🏁 品川到着…生還';
+  } else {
+    const remain = S.totalStations - S.stationIdx;
+    // 駅ごとに皮肉メッセージ抽選 (25種)
+    const STATION_FLAVOR = [
+      `🚉 次は ${name} (もう降りたい)`,
+      `🚉 ${name}…ここで降りても帰れない`,
+      `🚉 次は ${name} (まだ ${remain}駅)`,
+      `🚉 ${name} 通過。希望も通過`,
+      `🚉 次は ${name} (生きてるだけで偉い)`,
+      `🚉 ${name}着。降りる人ゼロ。乗る人ゼロ`,
+      `🚉 次は ${name} (タクシー代を確認した方がいい)`,
+      `🚉 ${name}。あと ${remain}駅。あと ${remain}地獄`,
+      `🚉 次は ${name} (心はもう着いている)`,
+      `🚉 ${name}通過。あなたの青春も通過`,
+      `🚉 次は ${name} (定期券に感謝)`,
+      `🚉 ${name}。ホームに人影。たぶん酔っ払い`,
+      `🚉 次は ${name} (深呼吸する空気がない)`,
+      `🚉 ${name}。寝過ごす勇気が欲しい`,
+      `🚉 次は ${name} (もうすぐ家)`,
+      `🚉 ${name}。あの人もここで降りればいいのに`,
+      `🚉 次は ${name} (ドア開けば、酸素がもらえる)`,
+      `🚉 ${name}。今日もご乗車ありがとうございます (棒)`,
+      `🚉 次は ${name} (Suica残高: 知りたくない)`,
+      `🚉 ${name}着。誰か降りて (祈り)`,
+      `🚉 次は ${name} (心の準備はできていない)`,
+      `🚉 ${name}通過。明日の自分が見える`,
+      `🚉 次は ${name} (会社辞めたい[30回目])`,
+      `🚉 ${name}。終電は今、社会の縮図を運ぶ`,
+      `🚉 次は ${name} (車掌さんも疲れてる)`,
+    ];
+    el.textContent = pick(STATION_FLAVOR);
+  }
+  $('stage').appendChild(el);
+  setTimeout(()=>el.remove(),1500);
+}
+
+function showFlash(text, color){
+  const el = document.createElement('div');
+  el.className = 'flash';
+  el.textContent = text;
+  el.style.color = color;
+  $('stage').appendChild(el);
+  setTimeout(()=>el.remove(),800);
+}
+
+function showFloater(text, color){
+  const el = document.createElement('div');
+  el.className = 'floater';
+  el.textContent = text;
+  el.style.color = color;
+  el.style.left = (40+Math.random()*20)+'%';
+  el.style.top = '50%';
+  $('stage').appendChild(el);
+  setTimeout(()=>el.remove(),1200);
+}
+
+function shakeHero(){
+  const t = $('threat');
+  t.classList.remove('hit');
+  void t.offsetWidth;
+  t.classList.add('hit');
+}
+
+// === カットイン演出 ===
+function showCutIn(src, caption, variant){
+  if(!src) return;
+  const el = document.createElement('div');
+  el.className = 'cutin' + (variant ? ' '+variant : '');
+  el.innerHTML = `<div class="img-wrap"><img src="${src}" alt=""></div><div class="cap">${caption||''}</div>`;
+  $('stage').appendChild(el);
+  setTimeout(()=>el.remove(), 900);
+}
+
+// === 必殺技 ===
+function openSpecial(){
+  if(S.special<100||S.busy||S.ended) return;
+  S.busy = true;
+  setBtnsDisabled(true);
+  clearInterval(S.timerId);
+  const list = $('special-list');
+  list.innerHTML = '';
+  SPECIALS.forEach(sp=>{
+    const card = document.createElement('div');
+    card.className = 'special-card';
+    card.innerHTML = `
+      <span class="em">${sp.em}</span>
+      <div class="info">
+        <div class="name">${sp.name}</div>
+        <div class="desc">${sp.desc}</div>
+      </div>
+    `;
+    card.onclick = ()=>useSpecial(sp);
+    list.appendChild(card);
+  });
+  $('special-modal').style.display = 'flex';
+}
+
+function closeSpecial(){
+  $('special-modal').style.display = 'none';
+  S.busy = false;
+  setBtnsDisabled(false);
+  startTimer();
+}
+
+function useSpecial(sp){
+  S.special = 0;
+  sp.fn();
+  $('special-modal').style.display = 'none';
+  $('hero-img').src = 'assets/char-05-meditate.png';
+  showFlash(`⚡ ${sp.name}!`, '#fde047');
+  Au.play('special');
+  // 呼吸法 → 瞑想カットイン / それ以外 → ピンチカットイン色
+  showCutIn(sp.id==='breath' ? 'assets/scene-09-meditate-special.png' : 'assets/scene-01-pinch.png',
+            sp.name, 'special');
+  render();
+  setTimeout(()=>{ if(!checkEnd()) spawnThreat(); }, 1100);
+}
+
+function checkEnd(){
+  if(S.stationIdx >= S.totalStations){
+    end(S.hp>50 && S.mt>50 ? 'GOOD' : 'NORMAL'); return true;
+  }
+  if(S.hp<=0){ end('BAD_HP'); return true; }
+  if(S.mt<=0){ end('BAD_MT'); return true; }
+  if(S.bt<=0){ end('BAD_BT'); return true; }
+  if(S.st<=0){ end('BAD_ST'); return true; }
+  return false;
+}
+
+const ENDINGS = {
+  GOOD:{char:'char-04-happy.png',badge:'ui2-09-success.png',bg:'bg-04-shinagawa.png',
+    t:'帰宅 SURVIVED',
+    msg:'品川生還。終電死守。<br>明日も同じ電車に乗ります。',
+    sub:'おつかれさまでした (本気で)'},
+  NORMAL:{char:'char-02-panic.png',badge:'ui2-09-success.png',bg:'bg-04-shinagawa.png',
+    t:'ギリ生還 END',
+    msg:'半泣きで品川下車。<br>タクシー乗る金は無い。徒歩40分。',
+    sub:'家に帰っても誰もいない'},
+  BAD_HP:{char:'char-03-broken.png',badge:'ui2-08-gameover.png',bg:'bg-06-firstaid.png',
+    t:'駅員介抱 END',
+    msg:'白目で寝過ごし、駅員に揺さぶり起こされる。<br>ホームのベンチで朝を迎えた。',
+    sub:'始発が動き出すまで、人生を見つめ直そう'},
+  BAD_MT:{char:'char-03-broken.png',badge:'ui2-08-gameover.png',bg:'bg-05-yokohama-dark.png',
+    t:'魂 終点 横浜 END',
+    msg:'メンタル崩壊。<br>魂は新宿で剥がれ、肉体だけが終点 横浜へ。',
+    sub:'…なんで横浜なんだろう'},
+  BAD_BT:{char:'char-03-broken.png',badge:'ui2-08-gameover.png',bg:'bg-05-yokohama-dark.png',
+    t:'Suica即死 END',
+    msg:'電池0%。Suicaも死亡。改札に挟まれた。<br>連絡先も地図も配車アプリも、全部ただの石。',
+    sub:'文明の利器、いとあわれ'},
+  BAD_ST:{char:'char-03-broken.png',badge:'ui2-08-gameover.png',bg:'bg-06-firstaid.png',
+    t:'転倒晒し END',
+    msg:'酔っ払いに押されて転倒、ドミノ倒し発生。<br>「足踏まれた」とSNSに晒され、明日は炎上。',
+    sub:'駅員「お客様にケガは…」 (心の方が痛い)'},
+};
+
+function end(key){
+  S.ended = true;
+  clearInterval(S.timerId);
+  const e = ENDINGS[key];
+  const isGood = (key==='GOOD' || key==='NORMAL');
+  Au.play(isGood ? 'win' : 'lose');
+  // まずカットイン → 続けてエンディング紙芝居 → 最後に結果オーバーレイ
+  showCutIn(isGood ? 'assets/scene-10-shinagawa-goal.png' : 'assets/scene-01-pinch.png',
+            isGood ? '🏁 品川到着!' : e.t,
+            isGood ? 'good' : '');
+  setTimeout(()=>playEnding(key), 1100);
+}
+
+const ENDING_EXTRA = {
+  GOOD:'ご褒美はありません。',
+  NORMAL:'明日もこれを繰り返します。',
+  BAD_HP:'スマホアラームは無情に鳴る。',
+  BAD_MT:'横浜から始発で帰ると、運賃は2倍です。',
+  BAD_BT:'モバイルバッテリーは持って出よう。',
+  BAD_ST:'#満員電車_転倒 でバズり中。',
+};
+
+function playEnding(key){
+  edPendingKey = key;
+  edFrames = ENDING_FRAMES[key] || [];
+  if(!edFrames.length){ return showResultOverlay(key); }
+  const ov = $('ed-overlay');
+  ov.style.display = 'flex';
+  $('ed-label').textContent = key.startsWith('BAD') ? '▼ BAD ENDING' : '▼ ENDING';
+  edIdx = 0;
+  ov.onclick = (e)=>{ if(e.target.classList.contains('skip-btn')) return; nextEndingFrame(); };
+  showEndingFrame();
+}
+function showEndingFrame(){
+  if(edIdx >= edFrames.length){ return finishEnding(); }
+  const p = edFrames[edIdx];
+  const img = $('ed-img');
+  img.src = p.img;
+  img.style.animation = 'none'; void img.offsetWidth; img.style.animation = 'pZoom 3.4s ease-out forwards';
+  const cap = $('ed-cap');
+  cap.innerHTML = p.cap;
+  cap.style.animation = 'none'; void cap.offsetWidth; cap.style.animation = 'capIn .35s, capOut .4s 2.6s forwards';
+  $('ed-dots').innerHTML = edFrames.map((_,i)=>`<span class="${i===edIdx?'on':''}"></span>`).join('');
+  Au.play('tap');
+  edIdx++;
+  clearTimeout(edTimer);
+  edTimer = setTimeout(showEndingFrame, 3400);
+}
+function nextEndingFrame(){ clearTimeout(edTimer); showEndingFrame(); }
+function skipEnding(){
+  clearTimeout(edTimer);
+  const ov = $('ed-overlay'); if(ov) ov.style.display='none';
+  finishEnding();
+}
+function finishEnding(){
+  const ov = $('ed-overlay'); if(ov) ov.style.display='none';
+  showResultOverlay(edPendingKey);
+}
+
+function showResultOverlay(key){
+  const e = ENDINGS[key];
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.style.background = `linear-gradient(180deg,rgba(0,0,0,.78),rgba(0,0,0,.94)),url('assets/${e.bg}') center/cover no-repeat`;
+  ov.innerHTML = `
+    <div style="font-size:14px;letter-spacing:6px;color:#a78bfa;font-weight:900;text-shadow:0 0 12px rgba(167,139,250,.8);margin-bottom:10px;">— ${e.t} —</div>
+    <img src="assets/${e.badge}" class="endbadge" alt="${e.t}">
+    <img src="assets/${e.char}" class="overlay-char" alt="">
+    <p style="font-size:17px;margin:14px 0;line-height:1.6;">${e.msg}</p>
+    <p style="opacity:.85;font-size:13px;">${e.sub}</p>
+    <p style="opacity:.6;font-size:11px;margin-top:8px;font-style:italic;">${ENDING_EXTRA[key]||''}</p>
+    <div class="badge-row">
+      <span class="badge">❤ ${S.hp}</span>
+      <span class="badge">👟 ${S.st}</span>
+      <span class="badge">🔋 ${S.bt}</span>
+      <span class="badge">🧠 ${S.mt}</span>
+      <span class="badge" style="border-color:#dc2626;color:#fca5a5;">MAX COMBO ${S.maxCombo}</span>
+    </div>
+    <button class="btn" onclick="location.reload()">🔄 また終電に乗る</button>
+    <p style="font-size:9px;opacity:.5;margin-top:10px;">(やめる勇気はない)</p>
+  `;
+  $('app').appendChild(ov);
+}
+
+// === プロローグ紙芝居 (既存assetでの仮構成 — 将来 PROLOGUE-01..05 PNG を生成したら差替え) ===
+const PROLOGUE = [
+  {img:'assets/bg-01-platform.png',         cap:'深夜0時を回った頃。<br>新宿駅12番線、誰もいないホーム。<br>始発まで、あと5時間半。'},
+  {img:'assets/char-02-panic.png',          cap:'終電に間に合った。<br>…安心するな。地獄はここから始まる。'},
+  {img:'assets/scene-01-pinch.png',         cap:'乗り込んだ瞬間、酒臭、汗、舌打ち。<br>満員電車は社会の縮図。<br>そして、だいたい腐ってる。'},
+  {img:'assets/scene-07-drunk.png',         cap:'明日の自分が、今日のあなたに寄りかかる。<br>StrongZeroの缶を手に、涙を流して。'},
+  {img:'assets/scene-03-perfume.png',       cap:'隣の女性は香水を吹き直す。<br>あなたは息を止める。<br>これが、夜のマナー。'},
+  {img:'assets/scene-02-backpack.png',      cap:'リュック男の暴走。肘の応酬。<br>無言の戦争が、各車両で勃発中。'},
+  {img:'assets/char-02-panic.png',          cap:'体力。足場。スマホ電池。メンタル。<br>4つすべてを守り切れ。<br>1つでも0になれば、それで終わり。'},
+  {img:'assets/scene-08-sleepy.png',        cap:'眠気の波、急ブレーキ、車内アナウンス。<br>すべてがあなたを試してくる。'},
+  {img:'assets/scene-09-meditate-special.png',cap:'必殺技 ──「現実逃避の呼吸」<br>追い詰められた時にだけ、発動できる。'},
+  {img:'assets/scene-10-shinagawa-goal.png',cap:'目指すは、品川駅。<br>そこに、あなたの家があるとは限らないが──<br>とにかく、生きて辿り着け。'},
+];
+
+// === エンディング紙芝居 (キー別) ===
+const ENDING_FRAMES = {
+  GOOD: [
+    {img:'assets/scene-10-shinagawa-goal.png',     cap:'品川駅、無事到着。<br>ドアが開いた瞬間の、外気の冷たさ。'},
+    {img:'assets/bg-04-shinagawa.png',             cap:'ホームに降り立つ。<br>朝の気配がほんの少し、混じり始めている。'},
+    {img:'assets/char-04-happy.png',               cap:'今夜は勝った。<br>明日もまた、同じ電車に乗るのだろうが。'},
+    {img:'assets/ui2-09-success.png',              cap:'帰宅 SURVIVED.<br>あなたは社会に勝利した (今夜だけは)'},
+  ],
+  NORMAL: [
+    {img:'assets/scene-10-shinagawa-goal.png',     cap:'品川駅、ギリギリ到着。<br>体力は底、メンタルは半壊。'},
+    {img:'assets/bg-04-shinagawa.png',             cap:'駅を出ても、家までは徒歩40分。<br>タクシー乗り場には行列。'},
+    {img:'assets/char-02-panic.png',               cap:'歩くしかない。<br>明日もまた、これを繰り返す。'},
+    {img:'assets/ui2-09-success.png',              cap:'ギリ生還 END.<br>家に帰っても、誰もいない。'},
+  ],
+  BAD_HP: [
+    {img:'assets/scene-01-pinch.png',              cap:'視界が霞む。意識が遠のく。'},
+    {img:'assets/char-03-broken.png',              cap:'体力ゼロ。<br>ドア前で崩れ落ちる主人公。'},
+    {img:'assets/bg-06-firstaid.png',              cap:'駅員「お客様、大丈夫ですか?」<br>──気がつくと、ベンチの上だった。'},
+    {img:'assets/ui2-08-gameover.png',             cap:'駅員介抱 END.<br>始発まで、人生を見つめ直そう。'},
+  ],
+  BAD_MT: [
+    {img:'assets/scene-08-sleepy.png',             cap:'もう何も、考えられなくなった。'},
+    {img:'assets/char-03-broken.png',              cap:'魂が肉体から剥がれていく。<br>意識だけが、新宿に置き去りになる。'},
+    {img:'assets/bg-05-yokohama-dark.png',         cap:'気がつくと、終点 横浜。<br>静まり返った車内、ひとり残された主人公。'},
+    {img:'assets/ui2-08-gameover.png',             cap:'魂 終点 横浜 END.<br>…なんで横浜なんだろう。'},
+  ],
+  BAD_BT: [
+    {img:'assets/scene-04-door-block.png',         cap:'スマホ電池、残り1%。<br>「画面が暗くなりました」'},
+    {img:'assets/char-03-broken.png',              cap:'電池0%。Suicaも反応せず。<br>改札の前で、立ち尽くす主人公。'},
+    {img:'assets/bg-05-yokohama-dark.png',         cap:'連絡先も、地図も、配車アプリも。<br>文明の利器が、ただの石になった夜。'},
+    {img:'assets/ui2-08-gameover.png',             cap:'Suica即死 END.<br>モバイルバッテリーは持って出よう。'},
+  ],
+  BAD_ST: [
+    {img:'assets/scene-07-drunk.png',              cap:'酔っ払いに押された。足が滑る。'},
+    {img:'assets/char-03-broken.png',              cap:'ドミノ倒し発生。3人を巻き込んで転倒。<br>カメラがこちらを向く。'},
+    {img:'assets/bg-06-firstaid.png',              cap:'駅員「お客様にケガは…」<br>──ケガは無い。心は別。'},
+    {img:'assets/ui2-08-gameover.png',             cap:'転倒晒し END.<br>#満員電車_転倒 で、バズり中。'},
+  ],
+};
+let prIdx = 0, prTimer = null;
+let edIdx = 0, edTimer = null, edFrames = [], edPendingKey = null;
+
+function startGame(){
+  $('start').remove();
+  Au.start();                     // 先にAudio初期化 (ユーザー操作直後なのでOK)
+  playOpening();
+}
+
+function playOpening(){
+  const ov = $('op-overlay');
+  ov.style.display = 'flex';
+  const v = $('op-video');
+  v.currentTime = 0; v.muted = false; v.volume = 0.85;
+  // 再生試行 (muted以外失敗したらmutedで再生)
+  v.play().catch(()=>{ v.muted = true; v.play(); });
+  v.onended = () => { ov.remove(); playPrologue(); };
+}
+function skipOpening(){
+  const v = $('op-video'); if(v){ try{ v.pause(); }catch(e){} }
+  const ov = $('op-overlay'); if(ov) ov.remove();
+  playPrologue();
+}
+
+function playPrologue(){
+  const ov = $('pr-overlay');
+  ov.style.display = 'flex';
+  prIdx = 0;
+  // タップで早送り
+  ov.onclick = (e) => { if(e.target.classList.contains('skip-btn')) return; nextPrologueFrame(true); };
+  showPrologueFrame();
+}
+function showPrologueFrame(){
+  if(prIdx >= PROLOGUE.length){ return endPrologue(); }
+  const p = PROLOGUE[prIdx];
+  const img = $('pr-img');
+  img.src = p.img;
+  img.style.animation = 'none'; void img.offsetWidth; img.style.animation = 'pZoom 3.2s ease-out forwards';
+  const cap = $('pr-cap');
+  cap.innerHTML = p.cap;
+  cap.style.animation = 'none'; void cap.offsetWidth; cap.style.animation = 'capIn .35s, capOut .4s 2.4s forwards';
+  $('pr-dots').innerHTML = PROLOGUE.map((_,i)=>`<span class="${i===prIdx?'on':''}"></span>`).join('');
+  Au.play('tap');
+  prIdx++;
+  clearTimeout(prTimer);
+  prTimer = setTimeout(showPrologueFrame, 3200);
+}
+function nextPrologueFrame(){ clearTimeout(prTimer); showPrologueFrame(); }
+function skipPrologue(){
+  clearTimeout(prTimer);
+  const ov = $('pr-overlay'); if(ov) ov.remove();
+  endPrologue();
+}
+function endPrologue(){
+  const ov = $('pr-overlay'); if(ov) ov.remove();
+  beginGame();
+}
+function beginGame(){
+  S.hp=100;S.bt=100;S.st=100;S.mt=100;
+  S.stationIdx=0;S.combo=0;S.maxCombo=0;S.special=0;S.shield=0;
+  S.ended=false;
+  buildCommands();
+  render();
+  Au.play('door');
+  setTimeout(spawnThreat, 400);
+}
+
+render();
+
+// === AUDIO ENGINE (Web Audio API procedural) ===
+const Au = (function(){
+  let ctx, master, bgmGain, muted = false, started = false, railTimer;
+  function init(){
+    if(ctx) return;
+    try{
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
+      bgmGain = ctx.createGain(); bgmGain.gain.value = 0.22; bgmGain.connect(master);
+    }catch(e){ console.warn('Audio init failed', e); }
+  }
+  function tone(freq, dur, type, vol, atk, dec){
+    if(!ctx || muted) return;
+    atk = atk||0.005; dec = dec||0.04; vol = vol||0.3;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type||'sine'; o.frequency.value = freq;
+    o.connect(g); g.connect(master);
+    const t = ctx.currentTime;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t+atk);
+    g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+    o.start(t); o.stop(t+dur+0.02);
+  }
+  function noise(dur, vol, fc, type){
+    if(!ctx || muted) return;
+    const sz = Math.floor(dur*ctx.sampleRate);
+    const buf = ctx.createBuffer(1, sz, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i=0;i<sz;i++) d[i] = (Math.random()*2-1) * (1 - i/sz);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = type||'lowpass'; f.frequency.value = fc||800; f.Q.value = 1;
+    const g = ctx.createGain();
+    const t = ctx.currentTime;
+    g.gain.setValueAtTime(vol||0.25, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t); src.stop(t+dur);
+  }
+  function railClack(){
+    if(!ctx || muted) return;
+    const sz = Math.floor(0.18*ctx.sampleRate);
+    const buf = ctx.createBuffer(1, sz, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i=0;i<sz;i++) d[i] = (Math.random()*2-1) * Math.exp(-i/(sz*0.18));
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=90; f.Q.value=2.5;
+    const g = ctx.createGain(); g.gain.value=0.35;
+    src.connect(f); f.connect(g); g.connect(bgmGain);
+    src.start();
+  }
+  const SFX = {
+    tap:    ()=> tone(660, 0.08, 'square', 0.16, 0.001, 0.05),
+    good:   ()=>{ tone(523,0.12,'triangle',0.28); setTimeout(()=>tone(784,0.18,'triangle',0.28),80); setTimeout(()=>tone(1047,0.22,'triangle',0.26),160);},
+    ok:     ()=> tone(294, 0.12, 'sine', 0.24),
+    bad:    ()=>{ tone(110,0.25,'sawtooth',0.32); noise(0.18, 0.22, 700);},
+    time:   ()=>{ tone(220,0.45,'sawtooth',0.32); setTimeout(()=>tone(110,0.55,'sawtooth',0.32),90); noise(0.3,0.15,500);},
+    cutin:  ()=>{ noise(0.32, 0.28, 5000, 'highpass'); tone(1200,0.18,'sawtooth',0.18);},
+    special:()=>{ [523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,0.42,'triangle',0.26),i*70));},
+    station:()=>{ tone(880,0.18,'sine',0.24); setTimeout(()=>tone(1318,0.25,'sine',0.22),140);},
+    win:    ()=>{ [523,659,784,1047,1319,1568].forEach((f,i)=>setTimeout(()=>tone(f,0.4,'triangle',0.28),i*110));},
+    lose:   ()=>{ [392,330,262,196,131].forEach((f,i)=>setTimeout(()=>tone(f,0.55,'sawtooth',0.32),i*180));},
+    door:   ()=>{ noise(0.4, 0.25, 1200, 'bandpass'); setTimeout(()=>tone(440,0.15,'square',0.2),80);},
+  };
+  function startBGM(){
+    if(!ctx || started) return;
+    started = true;
+    // 深夜の低音ドローン
+    const o1 = ctx.createOscillator(); o1.type='sine';     o1.frequency.value=55;
+    const o2 = ctx.createOscillator(); o2.type='triangle'; o2.frequency.value=82.4;
+    const o3 = ctx.createOscillator(); o3.type='sine';     o3.frequency.value=110;
+    const lfo= ctx.createOscillator(); lfo.frequency.value=0.13;
+    const lfoG=ctx.createGain(); lfoG.gain.value=6; lfo.connect(lfoG); lfoG.connect(o3.frequency);
+    const filt= ctx.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=380; filt.Q.value=3;
+    const g1 = ctx.createGain(); g1.gain.value=0.55;
+    const g2 = ctx.createGain(); g2.gain.value=0.30;
+    const g3 = ctx.createGain(); g3.gain.value=0.42;
+    o1.connect(g1); o2.connect(g2); o3.connect(g3);
+    g1.connect(filt); g2.connect(filt); g3.connect(filt);
+    filt.connect(bgmGain);
+    o1.start(); o2.start(); o3.start(); lfo.start();
+    // ガタンゴトン
+    railTimer = setInterval(()=>{ railClack(); setTimeout(railClack, 220); }, 1850);
+  }
+  return {
+    play(name){ init(); if(SFX[name] && !muted) SFX[name](); },
+    start(){ init(); if(ctx.resume) ctx.resume(); startBGM(); },
+    setMuted(m){
+      muted = m;
+      if(master) master.gain.setValueAtTime(m ? 0 : 0.55, ctx.currentTime);
+    },
+    toggle(){ this.setMuted(!muted); return muted; },
+    isMuted(){ return muted; },
+  };
+})();
+
+function toggleSfx(){
+  Au.start();
+  const m = Au.toggle();
+  const btn = $('sfx-toggle');
+  btn.textContent = m ? '🔇' : '🔊';
+  btn.classList.toggle('muted', m);
+}
+
+// === DEV: レイアウト調整パネル ===
+const DEV_DEFAULTS = {hh:53, hx:-12, hy:0, th:86, tx:-31, ty:11, sf:100};
+const DEV_KEYS = ['hh','hx','hy','th','tx','ty','sf'];
+
+function toggleDevPanel(){ $('dev-panel').classList.toggle('open'); }
+
+function applyDev(){
+  const v = {};
+  DEV_KEYS.forEach(k=>{
+    v[k] = parseInt($('dev-'+k).value, 10);
+    $('dev-'+k+'-v').textContent = v[k] + '%';
+  });
+  const hero = document.querySelector('.scene .hero');
+  const thr  = document.querySelector('.scene .threat');
+  if(hero){
+    hero.style.height = v.hh + '%';
+    hero.style.left   = v.hx + '%';
+    hero.style.bottom = v.hy + '%';
+    hero.style.transform = `scale(${v.sf/100})`;
+    hero.style.transformOrigin = 'bottom center';
+  }
+  if(thr){
+    thr.style.height = v.th + '%';
+    thr.style.right  = v.tx + '%';
+    thr.style.bottom = v.ty + '%';
+    thr.style.transform = `scale(${v.sf/100})`;
+    thr.style.transformOrigin = 'bottom right';
+  }
+  return v;
+}
+function logDev(){
+  const v = applyDev();
+  const t = new Date();
+  const ts = `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
+  const threatName = S.current ? S.current.name : '(no threat)';
+  const line = `[${ts}] hero{h:${v.hh}% x:${v.hx}% y:${v.hy}%} threat{h:${v.th}% x:${v.tx}% y:${v.ty}%} scale:${v.sf}% — ${threatName}`;
+  const log = $('dev-log');
+  log.textContent = (log.textContent ? log.textContent + '\n' : '') + line;
+  log.scrollTop = log.scrollHeight;
+  console.log('[LAYOUT]', v, threatName);
+}
+function copyDev(){
+  const v = applyDev();
+  const css = `/* paste into .scene .hero / .scene .threat */
+.scene .hero{ left:${v.hx}%; bottom:${v.hy}%; height:${v.hh}%; transform:scale(${v.sf/100}); transform-origin:bottom center; }
+.scene .threat{ right:${v.tx}%; bottom:${v.ty}%; height:${v.th}%; transform:scale(${v.sf/100}); transform-origin:bottom right; }`;
+  const fullLog = $('dev-log').textContent;
+  const out = css + '\n\n/* === LOG === */\n' + fullLog;
+  navigator.clipboard.writeText(out).then(()=>{
+    const log = $('dev-log');
+    log.textContent = (log.textContent ? log.textContent + '\n' : '') + '✓ CSS+LOG をクリップボードにコピー';
+    log.scrollTop = log.scrollHeight;
+  }).catch(()=>{ alert('コピー失敗:\n' + out); });
+}
+function resetDev(){
+  DEV_KEYS.forEach(k=>{ $('dev-'+k).value = DEV_DEFAULTS[k]; });
+  applyDev();
+  logDev();
+}
+function clearDevLog(){ $('dev-log').textContent = ''; }
+
+// テスト用：好きなEND強制発火
+function testEnd(key){
+  if(S.ended) return alert('既にENDING中。リロードしてからどうぞ');
+  clearTimeout(prTimer); clearTimeout(edTimer);
+  S.busy = true;
+  setBtnsDisabled(true);
+  end(key);
+}
+
+DEV_KEYS.forEach(k=>{
+  $('dev-'+k).addEventListener('input', applyDev);
+  $('dev-'+k).addEventListener('change', logDev);
+});
+applyDev();
+</script>
+</body>
+</html>

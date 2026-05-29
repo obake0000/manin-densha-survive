@@ -1,0 +1,19 @@
+# ソース画像 (assets/ にコピー済みなので除外)
+ChatGPT Image *.png
+grok-video-*.mp4
+
+# Pythonスクリプト (画像加工用、デプロイ不要)
+remove_bg*.py
+*.pyc
+__pycache__/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.vscode/
+.idea/
+
+# Node (もし使ったら)
+node_modules/

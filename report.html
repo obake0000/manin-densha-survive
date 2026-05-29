@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>🎨 満員電車サバイブ - グラフィック適用レポート</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  background:linear-gradient(180deg,#1a1a2e 0%,#16213e 100%);
+  color:#fff;line-height:1.6;min-height:100vh;
+}
+header{
+  text-align:center;padding:32px 20px 24px;
+  background:linear-gradient(180deg,#ff8a3c,#ff6a2a);
+  border-bottom:4px solid #ffcb2b;
+  box-shadow:0 4px 20px rgba(0,0,0,.5);
+}
+header h1{font-size:32px;margin-bottom:6px;text-shadow:0 3px 0 #b91c1c;}
+header .subtitle{font-size:14px;opacity:.95;}
+.timestamp{font-size:12px;opacity:.8;margin-top:8px;}
+.summary{
+  max-width:1100px;margin:24px auto;padding:16px 20px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;
+}
+.stat{
+  background:rgba(255,255,255,.08);border-left:4px solid #ffcb2b;
+  padding:14px 16px;border-radius:8px;
+}
+.stat .n{font-size:28px;font-weight:900;color:#ffcb2b;line-height:1;}
+.stat .l{font-size:12px;opacity:.85;margin-top:4px;}
+
+.btn-play{
+  display:inline-block;margin:16px 6px;padding:14px 32px;
+  background:linear-gradient(180deg,#22c55e,#16a34a);color:#fff;
+  font-weight:900;font-size:18px;text-decoration:none;border-radius:14px;
+  box-shadow:0 4px 0 #14532d, 0 6px 20px rgba(0,0,0,.4);
+  transition:transform .1s;
+}
+.btn-play.alt{background:linear-gradient(180deg,#3b82f6,#1d4ed8);box-shadow:0 4px 0 #1e3a8a, 0 6px 20px rgba(0,0,0,.4);}
+.btn-play:active{transform:translateY(2px);}
+.play-wrap{text-align:center;padding:0 20px 20px;}
+
+main{max-width:1100px;margin:0 auto;padding:0 20px 40px;}
+
+section{margin:48px 0;}
+section h2{
+  font-size:26px;margin-bottom:4px;color:#ffcb2b;
+  border-bottom:2px solid rgba(255,203,43,.4);padding-bottom:10px;
+  display:flex;align-items:center;gap:10px;
+}
+section h2 .count{
+  font-size:14px;color:#fff;background:#ff6a2a;
+  padding:2px 10px;border-radius:99px;font-weight:800;
+}
+section .desc{font-size:13px;opacity:.7;margin:8px 0 16px;}
+
+/* ライブプレビュー */
+.live-preview{
+  display:flex;justify-content:center;background:#0a0a18;
+  border-radius:16px;padding:20px;border:2px solid rgba(255,255,255,.1);
+}
+.live-preview iframe{
+  width:430px;height:900px;border:none;border-radius:12px;
+  box-shadow:0 8px 32px rgba(0,0,0,.6);
+  background:#fff;
+}
+@media (max-width:480px){
+  .live-preview iframe{width:100%;height:90vh;}
+}
+
+/* アセットグリッド */
+.grid{
+  display:grid;gap:14px;
+  grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
+}
+.card{
+  background:rgba(255,255,255,.06);border-radius:12px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.1);transition:transform .15s, box-shadow .15s;
+}
+.card:hover{transform:translateY(-3px);box-shadow:0 6px 16px rgba(255,203,43,.25);}
+.card .img-wrap{
+  width:100%;height:160px;display:flex;justify-content:center;align-items:center;
+  background:repeating-conic-gradient(#2a2a3e 0% 25%, #1a1a2e 0% 50%) 0 0/24px 24px;
+  overflow:hidden;
+}
+.card .img-wrap img{
+  max-width:92%;max-height:92%;object-fit:contain;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.5));
+}
+.card .meta{padding:10px 12px;}
+.card .meta .id{font-size:10px;color:#ffcb2b;font-weight:800;letter-spacing:1px;}
+.card .meta .name{font-size:13px;font-weight:700;margin-top:2px;}
+.card .meta .use{font-size:11px;opacity:.65;margin-top:4px;}
+
+/* 背景は cover で表示 */
+.grid.bg .img-wrap img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;}
+.grid.bg .img-wrap{padding:0;}
+
+/* カテゴリ別 背景色 */
+.grid.char .img-wrap{background:repeating-conic-gradient(#1a2e2a 0% 25%, #0a1a14 0% 50%) 0 0/24px 24px;}
+.grid.ui .img-wrap{background:repeating-conic-gradient(#2e1a2e 0% 25%, #1a0a1a 0% 50%) 0 0/24px 24px;}
+.grid.ui2 .img-wrap{background:repeating-conic-gradient(#2e2e1a 0% 25%, #1a1a0a 0% 50%) 0 0/24px 24px;}
+.grid.enemy .img-wrap{background:repeating-conic-gradient(#2e2a1a 0% 25%, #1a160a 0% 50%) 0 0/24px 24px;}
+.grid.fx .img-wrap{background:repeating-conic-gradient(#1a2e2e 0% 25%, #0a1a1a 0% 50%) 0 0/24px 24px;}
+
+/* シーンカットインは大判で見せる */
+.grid.scene{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));}
+.grid.scene .img-wrap{height:200px;padding:0;background:#0a0a18;}
+.grid.scene .img-wrap img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;}
+.grid.scene .card{border:1px solid rgba(255,106,42,.35);}
+.grid.scene .card .meta .id{color:#ff6a2a;}
+.grid.scene .card .meta .trigger{
+  display:inline-block;font-size:10px;font-weight:800;
+  background:rgba(255,106,42,.2);color:#ffcb2b;
+  border:1px solid rgba(255,203,43,.4);
+  padding:2px 8px;border-radius:99px;margin-top:6px;
+}
+
+/* シーンコンポジット */
+.scene-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
+.scene{
+  background:rgba(255,255,255,.06);border-radius:12px;padding:16px;
+  border:1px solid rgba(255,255,255,.1);
+}
+.scene h3{font-size:16px;color:#ffcb2b;margin-bottom:10px;}
+.scene .stack{
+  position:relative;height:320px;border-radius:8px;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:12px;gap:6px;
+}
+.scene .stack.bg-title{background:linear-gradient(180deg,rgba(255,138,60,.5),rgba(255,106,42,.4)),url('assets/bg-01-platform.png') center/cover no-repeat;}
+.scene .stack.bg-game{background:linear-gradient(180deg,rgba(255,138,60,.6),rgba(255,106,42,.4)),url('assets/bg-02-train-interior.png') center/cover no-repeat;}
+.scene .stack.bg-good{background:linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,.5)),url('assets/bg-04-shinagawa.png') center/cover no-repeat;}
+.scene .stack.bg-bad{background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.75)),url('assets/bg-05-yokohama-dark.png') center/cover no-repeat;}
+.scene .stack.bg-firstaid{background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,.65)),url('assets/bg-06-firstaid.png') center/cover no-repeat;}
+.scene .stack.bg-meditate{background:radial-gradient(circle,#a78bfa,#4c1d95);}
+.scene .stack img{max-width:80%;max-height:90%;object-fit:contain;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.5));}
+.scene .components{font-size:11px;opacity:.7;margin-top:10px;}
+.scene .components code{background:rgba(255,255,255,.1);padding:2px 6px;border-radius:4px;margin:0 2px;font-size:10px;}
+
+footer{text-align:center;padding:20px;opacity:.5;font-size:11px;}
+.nav-toc{
+  position:sticky;top:0;background:rgba(10,10,24,.95);
+  backdrop-filter:blur(6px);
+  z-index:10;padding:10px 20px;border-bottom:1px solid rgba(255,255,255,.1);
+}
+.nav-toc a{
+  display:inline-block;color:#ffcb2b;text-decoration:none;
+  font-size:12px;font-weight:700;padding:4px 10px;margin:2px;
+  border-radius:99px;background:rgba(255,203,43,.1);
+  border:1px solid rgba(255,203,43,.3);
+  transition:background .15s;
+}
+.nav-toc a:hover{background:rgba(255,203,43,.25);}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎨 グラフィック適用レポート</h1>
+  <div class="subtitle">満員電車サバイブ — Asset Application Report</div>
+  <div class="timestamp">生成日時: 2026-05-29 | 全59アセット適用済み (NEW: シーンカットイン10枚追加)</div>
+</header>
+
+<nav class="nav-toc">
+  <a href="#live">🎮 ライブ</a>
+  <a href="#scenes">🎬 シーン</a>
+  <a href="#cutin">🎞️ カットイン NEW</a>
+  <a href="#char">👨‍💼 主人公</a>
+  <a href="#enemy">👹 脅威</a>
+  <a href="#ui">🎛️ UI v1</a>
+  <a href="#ui2">✨ UI v2</a>
+  <a href="#bg">🏞️ 背景</a>
+  <a href="#fx">💥 演出</a>
+</nav>
+
+<div class="summary">
+  <div class="stat"><div class="n">59</div><div class="l">全アセット</div></div>
+  <div class="stat" style="border-left-color:#ff6a2a;"><div class="n" style="color:#ff6a2a;">+10</div><div class="l">シーンカットイン NEW</div></div>
+  <div class="stat"><div class="n">5</div><div class="l">主人公 差分</div></div>
+  <div class="stat"><div class="n">10</div><div class="l">脅威キャラ</div></div>
+  <div class="stat"><div class="n">10+10</div><div class="l">UIパーツ v1+v2</div></div>
+  <div class="stat"><div class="n">6</div><div class="l">背景シーン</div></div>
+  <div class="stat"><div class="n">8</div><div class="l">演出FX</div></div>
+</div>
+
+<div class="play-wrap">
+  <a href="index.html" target="_blank" class="btn-play">▶ ゲームを別タブで起動</a>
+  <a href="#live" class="btn-play alt">⬇ ライブプレビュー</a>
+</div>
+
+<main>
+
+<section id="live">
+  <h2>🎮 ライブプレビュー</h2>
+  <div class="desc">下のフレーム内で実際のゲームが動作しています。「出社する」ボタンでプレイ開始。</div>
+  <div class="live-preview">
+    <iframe src="index.html" title="満員電車サバイブ"></iframe>
+  </div>
+</section>
+
+<section id="scenes">
+  <h2>🎬 シーン構成 (適用後)</h2>
+  <div class="desc">各ゲーム画面で使われている主要素材の組み合わせ。背景はbg-XXを使用。</div>
+  <div class="scene-row">
+
+    <div class="scene">
+      <h3>🌅 タイトル画面</h3>
+      <div class="stack bg-title">
+        <img src="assets/ui2-01-logo.png" style="max-height:40%;">
+        <img src="assets/char-02-panic.png" style="max-height:50%;">
+        <img src="assets/ui2-02-startbtn.png" style="max-height:14%;">
+      </div>
+      <div class="components">
+        <code>bg-01-platform</code> + <code>ui2-01-logo</code> + <code>char-02-panic</code> + <code>ui2-02-startbtn</code>
+      </div>
+    </div>
+
+    <div class="scene">
+      <h3>⚔️ ゲームプレイ</h3>
+      <div class="stack bg-game" style="gap:4px;">
+        <div style="display:flex;align-items:flex-end;justify-content:space-around;width:100%;max-height:55%;">
+          <img src="assets/enemy-01.png" style="max-height:140px;">
+          <img src="assets/char-02-panic.png" style="max-height:120px;transform:scaleX(-1);">
+        </div>
+        <img src="assets/ui-06-gauge.png" style="max-height:22%;">
+        <img src="assets/ui-05-nowbtn.png" style="max-height:15%;">
+      </div>
+      <div class="components">
+        <code>bg-02</code> + <code>enemy-XX</code> + <code>char-02</code> + <code>ui-06</code> + <code>ui-05</code>
+      </div>
+    </div>
+
+    <div class="scene">
+      <h3>🎉 GOOD END (品川到着)</h3>
+      <div class="stack bg-good">
+        <img src="assets/ui2-09-success.png" style="max-height:35%;">
+        <img src="assets/char-04-happy.png" style="max-height:55%;">
+      </div>
+      <div class="components">
+        <code>bg-04-shinagawa</code> + <code>ui2-09-success</code> + <code>char-04-happy</code>
+      </div>
+    </div>
+
+    <div class="scene">
+      <h3>🫥 TRUE BAD END (終点横浜)</h3>
+      <div class="stack bg-bad">
+        <img src="assets/ui2-08-gameover.png" style="max-height:35%;">
+        <img src="assets/char-03-broken.png" style="max-height:55%;">
+      </div>
+      <div class="components">
+        <code>bg-05-yokohama-dark</code> + <code>ui2-08-gameover</code> + <code>char-03-broken</code>
+      </div>
+    </div>
+
+    <div class="scene">
+      <h3>🏥 BAD END (駅員室)</h3>
+      <div class="stack bg-firstaid">
+        <img src="assets/ui2-08-gameover.png" style="max-height:35%;">
+        <img src="assets/char-03-broken.png" style="max-height:55%;">
+      </div>
+      <div class="components">
+        <code>bg-06-firstaid</code> + <code>ui2-08-gameover</code> + <code>char-03-broken</code>
+      </div>
+    </div>
+
+    <div class="scene">
+      <h3>🧘 必殺技: 呼吸法</h3>
+      <div class="stack bg-meditate">
+        <img src="assets/char-05-meditate.png" style="max-height:80%;">
+      </div>
+      <div class="components">
+        <code>char-05-meditate</code> (発動時に主人公が切り替わる)
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section id="cutin">
+  <h2>🎞️ シーンカットイン <span class="count" style="background:#22c55e;">NEW 10枚</span></h2>
+  <div class="desc">
+    脅威ヒット時 / タイムアウト時 / 必殺技発動時 / GOOD END到着時に、ゲーム画面いっぱいに一瞬差し込まれるフル背景カットイン (約0.9秒)。
+    白いシャインスイープと赤キャプションで「ジャンプ漫画のヒット決め絵」風に演出。
+  </div>
+  <div class="grid scene" id="grid-scene"></div>
+</section>
+
+<section id="char">
+  <h2>👨‍💼 主人公 <span class="count">5枚</span></h2>
+  <div class="desc">プレイヤーの状態に応じて表情・ポーズが自動切替。同一キャラを保つため初回生成後は参照ベースで生成。</div>
+  <div class="grid char" id="grid-char"></div>
+</section>
+
+<section id="enemy">
+  <h2>👹 脅威キャラ <span class="count">10枚</span></h2>
+  <div class="desc">ランダム出現する敵。ゲーム中央にカードとして表示される。</div>
+  <div class="grid enemy" id="grid-enemy"></div>
+</section>
+
+<section id="ui">
+  <h2>🎛️ UIパーツ v1 <span class="count">10枚</span></h2>
+  <div class="desc">初期生成のHUD/ボタン/アイコン素材。ロゴ・タップボタンはv2に置換済。</div>
+  <div class="grid ui" id="grid-ui"></div>
+</section>
+
+<section id="ui2">
+  <h2>✨ UIパーツ v2 (高品質版) <span class="count">10枚</span></h2>
+  <div class="desc">後から追加した高品質UIアセット。タイトル/ボタン/エンディング画面に適用済。</div>
+  <div class="grid ui2" id="grid-ui2"></div>
+</section>
+
+<section id="bg">
+  <h2>🏞️ 背景シーン <span class="count">6枚</span></h2>
+  <div class="desc">タイトル/プレイ/エンディング各画面の背景レイヤー。</div>
+  <div class="grid bg" id="grid-bg"></div>
+</section>
+
+<section id="fx">
+  <h2>💥 演出FX <span class="count">8枚</span></h2>
+  <div class="desc">アクションライン/スパークル/汗マークなど重ね用エフェクト。今後の演出強化用。</div>
+  <div class="grid fx" id="grid-fx"></div>
+</section>
+
+</main>
+
+<footer>
+  満員電車サバイブ — 全59アセット適用済み (シーンカットイン 10枚 NEW) |
+  <a href="index.html" style="color:#ffcb2b;">▶ プレイ</a>
+</footer>
+
+<script>
+const SCENES = [
+  ['SCENE-01','基本ピンチ', '吊り革にしがみつく主人公',                 'enemy-08舌打ち / enemy-10急ブレーキ HIT', 'scene-01-pinch'],
+  ['SCENE-02','巨大リュック直撃','顔面にリュックドカン',                  'enemy-01 / enemy-07 HIT',                  'scene-02-backpack'],
+  ['SCENE-03','香水OL襲来',   'ハート型の香水雲',                          'enemy-03香水OL HIT (メンタル系)',           'scene-03-perfume'],
+  ['SCENE-04','ドア前ヘッドホン男','新宿ドア前 押しても動かない',           'enemy-04ドア前 HIT',                       'scene-04-door-block'],
+  ['SCENE-05','肘アタック',   'スーツおじさんの肘が直撃',                  'enemy-02肘 HIT',                           'scene-05-elbow'],
+  ['SCENE-06','ベビーカー突入','親子と赤ちゃんで進路ブロック',              'enemy-06ベビーカー HIT',                    'scene-06-stroller'],
+  ['SCENE-07','酔っ払い肩寄せ','StrongZero片手に泣き寄り',                  'enemy-05夜勤帰り HIT',                      'scene-07-drunk'],
+  ['SCENE-08','眠気の波 ZZZ','青いZZZの渦に飲み込まれる',                  'enemy-09眠気の波 HIT',                      'scene-08-sleepy'],
+  ['SCENE-09','東京メトロ呼吸法','緑の光に包まれ車内で瞑想',                '必殺技「呼吸法」発動時',                    'scene-09-meditate-special'],
+  ['SCENE-10','品川到着',     '朝日の品川駅で颯爽と下車',                  'GOOD/NORMAL END (品川到着時)',              'scene-10-shinagawa-goal'],
+];
+const CHARS = [
+  ['CHAR-01','基本立ち絵','通常時'],
+  ['CHAR-02','焦り・冷や汗','脅威出現時 / タイトル'],
+  ['CHAR-03','メンタル崩壊','HP/MT低下時 / BAD END'],
+  ['CHAR-04','安堵の笑顔','PERFECT時 / GOOD END'],
+  ['CHAR-05','瞑想ポーズ','呼吸法発動時'],
+];
+const ENEMIES = [
+  ['ENEMY-01','巨大リュック男','ランダム出現'],
+  ['ENEMY-02','肘アタックおじさん','ランダム出現'],
+  ['ENEMY-03','香水OL','ランダム出現'],
+  ['ENEMY-04','ドア前動かないマン','ランダム出現'],
+  ['ENEMY-05','夜勤帰り酔っ払い','ランダム出現'],
+  ['ENEMY-06','ベビーカー親子','ランダム出現'],
+  ['ENEMY-07','学生のリュック','ランダム出現'],
+  ['ENEMY-08','舌打ちサラリーマン','ランダム出現'],
+  ['ENEMY-09','眠気の波','ランダム出現'],
+  ['ENEMY-10','イヤホン落下','ランダム出現'],
+];
+const UIS = [
+  ['UI-01','タイトルロゴ v1','旧タイトル (v2に置換)'],
+  ['UI-02','体力ハート','HUD 体力バー左'],
+  ['UI-03','メンタル脳みそ','HUD メンタルバー左'],
+  ['UI-04','COMBOバッジ ⚠️2色合体','CSSバッジに置換済'],
+  ['UI-05','今だ!ボタン','メインアクション'],
+  ['UI-06','タイミングゲージ','ゲージ背景'],
+  ['UI-07','必殺技ボタン枠','呼吸法/降ります波動'],
+  ['UI-08','駅進捗バー','HUD下部'],
+  ['UI-09','PERFECT/MISS ⚠️3種合体','CSS描画に置換済'],
+  ['UI-10','ENDバッジ ⚠️4種合体','v2の単体badgeに置換済'],
+];
+const UI2S = [
+  ['UI2-01','タイトルロゴ v2 ★','タイトル画面 適用済'],
+  ['UI2-02','出社する ボタン ★','タイトル画面 適用済'],
+  ['UI2-03','体力ハートバー','HUD置換候補'],
+  ['UI2-04','混雑度メーター','難度表示用'],
+  ['UI2-05','駅まで N駅 バッジ','HUD置換候補'],
+  ['UI2-06','耐えるゲージ','HUD強化候補'],
+  ['UI2-07','タップ誘導ハンド','操作ヒント'],
+  ['UI2-08','ゲームオーバー ★','BAD END 適用済'],
+  ['UI2-09','出社成功! ★','GOOD END 適用済'],
+  ['UI2-10','リザルト画面','リザルト表示候補'],
+];
+const BGS = [
+  ['BG-01','朝の駅プラットフォーム','タイトル画面 適用済'],
+  ['BG-02','満員電車車内','ゲーム背景 適用済'],
+  ['BG-03','走行中の電車外景','演出用 (未使用)'],
+  ['BG-04','品川駅到着','GOOD END 適用済'],
+  ['BG-05','終点 横浜の暗い夜車内','TRUE BAD END 適用済'],
+  ['BG-06','駅員室','BAD END 適用済'],
+];
+const FXS = [
+  ['FX-01','漫画バースト (黄)','PERFECT時 (未実装)'],
+  ['FX-02','スピードライン','演出強化 (未実装)'],
+  ['FX-03','スパークル粒子','演出強化 (未実装)'],
+  ['FX-04','汗ドロップ','脅威時 (未実装)'],
+  ['FX-05','怒りマーク','メンタル低下時 (未実装)'],
+  ['FX-06','群衆シルエット','BG重ね (未実装)'],
+  ['FX-07','朝日ライトリーク','GOOD END (未実装)'],
+  ['FX-08','衝撃クラッシュ','MISS時 (未実装)'],
+];
+
+function makeCard(id, name, use, src){
+  return `<div class="card">
+    <div class="img-wrap"><img src="${src}" alt="${name}" loading="lazy"></div>
+    <div class="meta">
+      <div class="id">${id}</div>
+      <div class="name">${name}</div>
+      <div class="use">${use}</div>
+    </div>
+  </div>`;
+}
+function makeSceneCard(id, name, desc, trigger, file){
+  return `<div class="card">
+    <div class="img-wrap"><img src="assets/${file}.png" alt="${name}" loading="lazy"></div>
+    <div class="meta">
+      <div class="id">${id}</div>
+      <div class="name">${name}</div>
+      <div class="use">${desc}</div>
+      <span class="trigger">▶ ${trigger}</span>
+    </div>
+  </div>`;
+}
+document.getElementById('grid-scene').innerHTML =
+  SCENES.map(s=>makeSceneCard(s[0],s[1],s[2],s[3],s[4])).join('');
+
+const charFiles = ['char-01-neutral','char-02-panic','char-03-broken','char-04-happy','char-05-meditate'];
+document.getElementById('grid-char').innerHTML = CHARS.map((c,i)=>makeCard(c[0],c[1],c[2],`assets/${charFiles[i]}.png`)).join('');
+
+document.getElementById('grid-enemy').innerHTML = ENEMIES.map((e,i)=>{
+  const n = String(i+1).padStart(2,'0');
+  return makeCard(e[0],e[1],e[2],`assets/enemy-${n}.png`);
+}).join('');
+
+const uiFiles = ['ui-01-logo','ui-02-heart','ui-03-brain','ui-04-combo','ui-05-nowbtn','ui-06-gauge','ui-07-special','ui-08-progress','ui-09-flash','ui-10-endbadge'];
+document.getElementById('grid-ui').innerHTML = UIS.map((u,i)=>makeCard(u[0],u[1],u[2],`assets/${uiFiles[i]}.png`)).join('');
+
+const ui2Files = ['ui2-01-logo','ui2-02-startbtn','ui2-03-hp-bar','ui2-04-crowd-meter','ui2-05-station-badge','ui2-06-endure-gauge','ui2-07-tap-hand','ui2-08-gameover','ui2-09-success','ui2-10-result'];
+document.getElementById('grid-ui2').innerHTML = UI2S.map((u,i)=>makeCard(u[0],u[1],u[2],`assets/${ui2Files[i]}.png`)).join('');
+
+const bgFiles = ['bg-01-platform','bg-02-train-interior','bg-03-running','bg-04-shinagawa','bg-05-yokohama-dark','bg-06-firstaid'];
+document.getElementById('grid-bg').innerHTML = BGS.map((b,i)=>makeCard(b[0],b[1],b[2],`assets/${bgFiles[i]}.png`)).join('');
+
+const fxFiles = ['fx-01-burst','fx-02-speedlines','fx-03-sparkles','fx-04-sweat','fx-05-anger','fx-06-crowd','fx-07-sunrise','fx-08-impact'];
+document.getElementById('grid-fx').innerHTML = FXS.map((f,i)=>makeCard(f[0],f[1],f[2],`assets/${fxFiles[i]}.png`)).join('');
+</script>
+</body>
+</html>
